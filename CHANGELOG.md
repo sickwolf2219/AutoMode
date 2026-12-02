@@ -7,6 +7,7 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 ### Fixed
 - Windows checks. Benchmark and test scripts built paths from `new URL(import.meta.url).pathname`, which gives `/C:/...` on Windows. They now use `fileURLToPath`, and the "run as main" guards use `pathToFileURL`. A `.gitattributes` keeps LF line endings, because the tests hash and compare files byte for byte. The mod-test harness reads the Windows paths the test kit hands it as POSIX paths and gives each test a longer time limit. Tests that need POSIX `sh` stubs or symlinks skip on Windows.
 - Windows. The plugin built its data path from `HOME`, which Windows often leaves unset, so it wrote `undefined/.claude/...` inside the working folder and learning never accumulated. It now falls back to `USERPROFILE` (`lib/platform.ts`). `habits.json` is renamed into place with `node` when `mv` is missing, and the guardian's retention cleanup deletes with `node` when `rm` is missing.
+- Routing of questions about current facts. A question about an unknown product, plan or price went to T0 Haiku and was answered from memory. The judge now reports `needsWeb`: such a question is T1 at least, Haiku is not eligible, and the route header tells the model to search the web. Injected `<system-reminder>` blocks no longer reach the task text, so the task state shows the person's own words, and a prompt that is empty after the strip is not routed.
 
 ## [0.12.0] - 2026-11-20
 

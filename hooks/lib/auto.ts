@@ -56,7 +56,7 @@ export interface AutoInput {
   allowed: Family[]                                        // after provider constraints (breakers, Haiku guards)
   verdicts: Partial<Record<Family, FamilyVerdict | null>>  // the effortless answer asked ABOUT each model; null: failed
   need: FamilyVerdict | null                               // the fixed-anchor answer; null: it failed
-  hm: { tier: Tier; complexity: Complexity } | null        // null: the AutoMode judge failed
+  hm: { tier: Tier; complexity: Complexity; needsWeb?: boolean } | null        // null: the AutoMode judge failed
   consequence?: Risk
   floors: AutoFloors
   reachHaiku?: boolean                                     // low-tier work without critical risk can run on Haiku
@@ -124,6 +124,7 @@ export function eligibilityOf(family: Family, i: Evidence): { eligibility: Eligi
   if (required) return { eligibility: 'ineligible', why: [...why, required] }
   if (family === 'sonnet') return { eligibility: 'eligible', why: [...why, 'sonnet: no rule requires opus'] }
   if (!i.hm) return { eligibility: 'ineligible', why: [...why, 'haiku needs both judges; the automode judge did not answer'] }
+  if (i.hm.needsWeb) return { eligibility: 'ineligible', why: [...why, 'needs a web search on current facts: not Haiku'] }
   // Adaptive routing: a probe starts this kind of task on Haiku to learn whether it does as well here.
   if (i.probe?.haiku && tierRank(i.hm.tier) >= 1 && tierRank(i.hm.tier) <= 3 && i.consequence !== 'critical') return { eligibility: 'eligible', why: [...why, 'adaptive: a probe starts this kind of task on Haiku'] }
   // v6: Haiku only where a miss costs little (lib/execution.ts v6HaikuStart), whatever model a judge's need names.

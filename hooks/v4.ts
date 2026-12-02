@@ -20,7 +20,7 @@ import type { CacheState, Complexity, EffectiveRoute, Effort, Family, Mode, Owne
 import { EFFORTS, maxRisk, tierRank } from './lib/types.ts'
 import { ANTHROPIC, familyOf, rowFor, usageUsd } from './lib/prices.ts'
 import { addOverhead, addRequest, NO_SAVINGS, netOf, phaseOf, shareOf, type Savings } from './lib/savings.ts'
-import { isTask, JUDGE_SYSTEM, JUDGE_SYSTEM_V3, JUDGE_SYSTEM_V4, judgePrompt, parseJudge, parseOverride, type JudgeAnswer } from './lib/classify.ts'
+import { isTask, JUDGE_SYSTEM, JUDGE_SYSTEM_V3, JUDGE_SYSTEM_V4, judgePrompt, parseJudge, parseOverride, stripInjected, type JudgeAnswer } from './lib/classify.ts'
 import { transitionOf } from './lib/transition.ts'
 import { classifyError, sanitizeDetail, UNCLASSIFIED } from './lib/errors.ts'
 import { stageOf, type Stage } from './lib/stage.ts'
@@ -186,7 +186,7 @@ const S = {
   policy: 'legacy' as 'legacy' | 'auto',
   // Policy auto (lib/auto.ts).
   penv: {} as ProviderEnv,     // provider environment: the effort cache rule is decided per model
-  lastAuto: null as null | { verdicts: Partial<Record<Family, FamilyVerdict | null>>; need: FamilyVerdict | null; hm: { tier: Tier; complexity: Complexity } | null; taskId: string },
+  lastAuto: null as null | { verdicts: Partial<Record<Family, FamilyVerdict | null>>; need: FamilyVerdict | null; hm: { tier: Tier; complexity: Complexity; needsWeb?: boolean } | null; taskId: string },
   verdictCache: {} as Record<string, { verdicts: Partial<Record<Family, FamilyVerdict | null>>; answer: JudgeAnswer | null }>, // unchanged task state: the same verdicts
   taskDecision: null as null | { taskId: string; family: Family; effort: Effort }, // the unfinished task's last judged route, for "continue"
   decidedPlanMode: false,     // the plan mode the last decision saw
@@ -1061,7 +1061,7 @@ async function decideAuto($: EngineInterface, text: string, midTurn: boolean, at
   S.workStage = stage
 
   // Steps 3 to 6 are the pure route in lib/auto-route.ts. This function gathers its facts and applies its effects.
-  const hm = answer ? { tier: answer.tier, complexity: answer.complexity } : null
+  const hm = answer ? { tier: answer.tier, complexity: answer.complexity, ...(answer.needsWeb ? { needsWeb: true } : {}) } : null
   // Adaptive routing (lib/experiment.ts): a fixed share of eligible tasks start one step cheaper, to learn from this person's own work whether
   // that does as well. Risk, a pinned or commanded model and a fixed family rule a task out. Chosen once per task and kept.
   if (S.cfg.adaptive && hm && (!S.taskExp || S.taskExp.taskId !== env.taskId) && !shortcut) {
@@ -1224,7 +1224,7 @@ async function rejudgeAuto($: EngineInterface, note: string, t: Trigger, event: 
   const [hmj, ...first] = await Promise.all([judge($, prompt, true, 0), ...families.map((f) => effortlessJudge($, f, prompt, { messages, purpose: `effortless-judge:${event}` }))])
   const verdicts: Partial<Record<Family, FamilyVerdict | null>> = Object.fromEntries(families.map((f, i) => [f, first[i].verdict]))
   const need = verdicts[anchor] ?? S.lastAuto.need
-  const hmNow = hmj.answer ? { tier: hmj.answer.tier, complexity: hmj.answer.complexity } : S.lastAuto.hm
+  const hmNow = hmj.answer ? { tier: hmj.answer.tier, complexity: hmj.answer.complexity, ...(hmj.answer.needsWeb ? { needsWeb: true } : {}) } : S.lastAuto.hm
   const second = routeModels ? secondCall({ allowed, verdicts, need, hm: hmNow, consequence: env.risk.effective, reachHaiku: S.cfg.reachHaiku, floors: { because: [] }, current: null, cost: () => 0 }, anchor) : null
   if (second) verdicts[second] = (await effortlessJudge($, second, prompt, { messages, purpose: `effortless-judge:${event}:second` })).verdict
   // A fresh call that failed keeps that model's stored verdict; models not asked now carry no stale verdict.
@@ -1286,6 +1286,7 @@ function noteWorkflowCall() {
 function needsGuidance(d: Decision, env: TaskEnvelope): boolean {
   if (d.strategy !== 'direct') return true
   if (d.inadequate || d.consult) return true
+  if (d.answer?.needsWeb) return true
   if (env.reviewRequired.value || env.risk.effective !== 'none') return true
   if (env.failures.length && failureStep(env.failures, d.route.tier).action !== 'none') return true
   return d.route.owner === 'user-override' || d.route.owner === 'quality-escalation'
@@ -1295,6 +1296,7 @@ function routeHeader(d: Decision, env: TaskEnvelope): string {
   const r = d.route
   const lines = [`[AutoMode: ${r.tier} ${r.family} ${r.effort} · ${r.owner}: ${r.reason}]`]
   // Never present the strongest available route as sufficient: say what is missing and keep the checks.
+  if (d.answer?.needsWeb) lines.push('This needs current external facts. Search the web (WebSearch or WebFetch) before you answer. Do not answer from memory.')
   if (d.consult) lines.push(`The person challenged finished hard work. Before you answer or change code, call the Agent tool with subagent_type "automode:architect" (Opus, read-only) and wait for it, with this evidence:\n${d.consult}\nAsk it whether the work is right, what is missing, and the fix plan. Apply its findings, run the checks, and answer the person.`)
   if (d.inadequate) lines.push(`No available model meets this task's need (band ${d.inadequate.need}; ${d.inadequate.route} is ${d.inadequate.shortfall} band${d.inadequate.shortfall === 1 ? '' : 's'} short). Treat the result as unverified: run the checks and get the independent review before you call it done, and tell the user about this limit.`)
   if (d.strategy === 'isolated-worker' && S.cfg.workerTools) lines.push(delegation('discover', env))
@@ -1599,7 +1601,10 @@ export async function v4PromptSubmit($: EngineInterface, e: any, next: any) {
   if (byPerson) S.loaded = false
   if (!byPerson || !(await activeV4($))) { if (byPerson) await publish($); return next(e) }
   const at = await now($)
-  const text = e.text.trim()
+  // The text is the person's own words: injected <system-reminder> blocks never reach the task envelope, the signals or the judge.
+  const attached = Array.isArray(e.attachments) && e.attachments.length > 0
+  const text = stripInjected(e.text) || (attached ? e.text.trim() : '')
+  if (!text) return next(e)
   // The previous turn's outcome gets the satisfaction signal from this prompt.
   // Under-routing signal: the person corrects or retries the previous answer. Kept with the route it ran on.
   if (S.lastOutcome) {
