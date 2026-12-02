@@ -13,6 +13,7 @@
   "sonnetPlanSmall": false,
   "debugLog": false,
   "blockGitWritesWhenActive": true,
+  "slashRoute": ["answer-toolkit", "pdf-to-markdown", "remnote-flashcards", "remnote-single-flashcard"],
   "mode": "auto",
   "judgeModel": "haiku",
   "judgeVersion": 2,

@@ -22,6 +22,7 @@ import type { EngineInterface, Register } from 'claude-code'
 import { COMPACT_SYSTEM, transcriptOf } from './lib/compact.ts'
 import { guardianPromptSubmit, guardianSessionEnd, guardianSessionStart, guardianSnapshot, gStep, guardianToolCall, guardianTurnComplete, guardianTurnStart } from './guardian.ts'
 import { useV4, v4AgentSpawn, v4Append, v4Attachment, v4CommandRun, v4Compact, v4Ext, v4PromptSubmit, v4Start, v4Snapshot, v4Stop, v4ToolCall, v4TurnComplete, v4TurnStep } from './v4.ts'
+import { isTask } from './lib/classify.ts'
 import { setOptions } from './options.ts'
 import { setSources } from './ui/publish.ts'
 import { registerUi, uiStart } from './ui/register-ui.tsx'
@@ -50,6 +51,7 @@ const DEFAULTS = {
   heavyChatTokens: 60000,
   debugLog: false,
   blockGitWritesWhenActive: true,
+  slashRoute: [] as string[],
 }
 type Config = typeof DEFAULTS
 
@@ -242,7 +244,7 @@ async function routePrompt($: EngineInterface, e: any, next: any) {
   if (await useV4($)) return v4PromptSubmit($, e, next)
   const text = e.text.trim()
   const byPerson = e.origin.kind === 'composer' || e.origin.kind === 'bridge' || e.origin.kind === 'sdk'
-  if (!byPerson || e.command || e.isMeta || text.startsWith('/') || text.startsWith('!')) return next(e)
+  if (!byPerson || e.isMeta || text.startsWith('!') || !isTask(text, e, cfg.slashRoute)) return next(e)
   if (!(await active($))) return next(e)
 
   const hint = await coldHint($)

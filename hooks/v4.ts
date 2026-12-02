@@ -78,6 +78,9 @@ const V4_DEFAULTS = {
   // judge. bench/retro-replay.mts measures what this saves on your own transcripts.
   subagentsEverySession: false,
   blockGitWritesWhenActive: true, recordDecisions: true, signals: true,
+  // Slash commands that are routed like a prompt, by name without the slash (`code-review`, `caveman:caveman-review`).
+  // Every other slash command is left alone. Empty keeps Claude Code's own commands out of the router.
+  slashRoute: [] as string[],
   // Decision semantics. `legacy` is the interval optimizer; `auto` is AutoMode Auto (lib/auto.ts: the effortless
   // judge per model and the AutoMode judge, one joint choice). Under `auto` the legacy route is recorded beside it,
   // never applied. AUTOMODE_POLICY overrides this. Any other value (the retired `v4.1` too) runs `legacy`.
@@ -1584,7 +1587,7 @@ export async function v4Start($: EngineInterface, e: any, next: any) {
 }
 
 export async function v4PromptSubmit($: EngineInterface, e: any, next: any) {
-  if (!isTask(e.text, e)) return next(e)
+  if (!isTask(e.text, e, S.cfg.slashRoute)) return next(e)
   const byPerson = e.origin?.kind === 'composer' || e.origin?.kind === 'bridge' || e.origin?.kind === 'sdk'
   // Each person prompt rereads config.json and AUTOMODE_ROUTER: a mode change (off, shadow, auto) or
   // an edited config takes effect on the next prompt, with no restart.

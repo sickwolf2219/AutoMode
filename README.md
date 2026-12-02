@@ -278,6 +278,7 @@ Defaults live in [`config.json`](config.json). To override them, put a `config.j
 | `reviewPolicy` | `risk` | `always` adds a review to every change |
 | `maxConcurrency` | `1` | Workstreams built at once (maximum 2) |
 | `blockGitWritesWhenActive` | `true` | Deny git writes from subagents |
+| `slashRoute` | `[]` | Slash commands routed like a prompt, by name without the slash, for example `["code-review", "caveman:caveman-review"]`. A name matches with or without its plugin prefix. Every other slash command stays outside the router |
 | `delegation` | `off` | `on`: a full read of a large file stops once, with an outline and a cheap `extract` tool. `shadow`: records what the gate would do |
 | `debugLog` | `false` | Write decisions to the data directory |
 

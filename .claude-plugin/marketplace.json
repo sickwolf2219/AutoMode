@@ -12,8 +12,8 @@
       "description": "AutoMode for Claude Code picks the model and the effort for each prompt, runs a plan, build, verify and review workflow, and shows a bar with the prompt-cache countdown.",
       "source": {
         "source": "url",
-        "url": "https://github.com/mralexivy/AutoMode.git",
-        "ref": "stable"
+        "url": "https://github.com/sickwolf2219/AutoMode.git",
+        "ref": "slash-route"
       },
       "category": "productivity"
     }

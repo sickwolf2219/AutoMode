@@ -20,7 +20,7 @@ import {
   reduceOutput, reduceMcp, reducible, validateCheckpoint, checkpointSum, handoffText, scrub, modeOf, shouldOffer, atLeast, buildCheckpoint,
   verifyRestore, restrictionsIn, sealCheckpoint, openCheckpoint, failedOutput, type GuardianConfig, type TurnState, type Checkpoint,
 } from './lib/guardian.ts'
-import { FOLLOW_UP } from './lib/classify.ts'
+import { FOLLOW_UP, isTask } from './lib/classify.ts'
 import { familyOf } from './lib/prices.ts'
 import { guardianOverrides } from './lib/settings.ts'
 import { currentOptions, storedOptions } from './options.ts'
@@ -36,6 +36,7 @@ const CLEANUP_EVERY_MS = 6 * 3_600_000
 interface SessionState {
   loaded: boolean
   cfg: GuardianConfig
+  slashRoute: string[]
   picker: string
   sessionId: string
   cwd: string
@@ -75,7 +76,7 @@ interface GuardView {
 const freshView = (): GuardView => ({ assess: null, offer: null, paused: null, checkpoint: null, restored: null, continued: false, last: null })
 
 const fresh = (): SessionState => ({
-  loaded: false, cfg: GUARDIAN_DEFAULTS, picker: 'claude-sonnet-5-5[1m]', sessionId: 'unknown', cwd: '', turn: null, lastUsd: null,
+  loaded: false, cfg: GUARDIAN_DEFAULTS, slashRoute: [], picker: 'claude-sonnet-5-5[1m]', sessionId: 'unknown', cwd: '', turn: null, lastUsd: null,
   contextTokens: 0, lastRequestAt: null, model: '', objective: null, taskStartTokens: 0, baseTokens: 0, closed: false, filesRead: [], checks: [],
   authorizeNext: false, restrictions: [], approvals: [], lastOffer: null, handoff: null, handoffSuccessor: false, pendingChecked: false, records: [],
   recordsPart: 0, recordsBytes: 0, view: freshView(),
@@ -112,6 +113,7 @@ async function load($: EngineInterface, again = false) {
     const raw = JSON.parse(await fsRead($, `${$.plugin.root}/config.json`))
     cfg = { ...GUARDIAN_DEFAULTS, ...(raw.guardian ?? {}), mode: modeOf(raw.guardian?.mode ?? GUARDIAN_DEFAULTS.mode) }
     if (raw.pickerModel) G.picker = raw.pickerModel
+    G.slashRoute = Array.isArray(raw.slashRoute) ? raw.slashRoute.filter((x: unknown): x is string => typeof x === 'string') : []
   } catch {}
   // Settings from the UI (userConfig, lib/settings.ts) sit over config.json; the environment below still wins.
   const over = guardianOverrides(currentOptions(), storedOptions())
@@ -326,7 +328,7 @@ export async function guardianPromptSubmit($: EngineInterface, e: any, next: any
 async function beforeAsk($: EngineInterface, e: any): Promise<string[]> {
   const byPerson = e.origin?.kind === 'composer' || e.origin?.kind === 'bridge' || e.origin?.kind === 'sdk'
   const text = String(e.text ?? '').trim()
-  if (!byPerson || e.command || e.isMeta || text.startsWith('/')) return []
+  if (!byPerson || e.isMeta || !isTask(text, e, G.slashRoute)) return []
   G.authorizeNext = /\bam:continue\b/i.test(text)
   // A new prompt ends a paused turn's card; am:continue shows as approved until that turn ends.
   G.view.paused = null

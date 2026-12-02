@@ -7,7 +7,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { ANTHROPIC, rateAt, usageUsd, rowFor } from '../hooks/lib/prices.ts'
-import { parseOverride, parseJudge, FOLLOW_UP, isTask, namedEffort, typedText, judgePrompt, stripInjected } from '../hooks/lib/classify.ts'
+import { parseOverride, parseJudge, FOLLOW_UP, isTask, slashAllowed, namedEffort, typedText, judgePrompt, stripInjected } from '../hooks/lib/classify.ts'
 import { transitionOf } from '../hooks/lib/transition.ts'
 import { classifyError, sanitizeDetail, UNCLASSIFIED } from '../hooks/lib/errors.ts'
 import { prospectiveRisk, observedRisk, reviewNeeded, pathsIn, pathRisk } from '../hooks/lib/risk.ts'
@@ -48,6 +48,24 @@ test('classify: overrides, negation, follow-ups, and the judge contract', () => 
   const ok = parseJudge('{"tier":"T1","complexity":"standard","risk":"none","riskWhy":"","strategy":"direct","newTask":true,"effort":"medium","confidence":0.8,"why":"feature"}')
   assert.equal(ok.tier, 'T1')
   for (const bad of ['{"tier":"T9"}', 'no json', '{"tier":"T1","complexity":"standard","risk":"none","strategy":"direct","effort":"max","confidence":0.8}']) assert.equal(parseJudge(bad), null)
+})
+
+test('slashRoute: only the listed slash commands are routed as a task', () => {
+  assert.equal(isTask('/code-review src/a.ts', {}), false)
+  assert.equal(isTask('/code-review src/a.ts', {}, []), false)
+  assert.equal(isTask('/code-review src/a.ts', {}, ['code-review']), true)
+  assert.equal(isTask('/Code-Review', {}, ['/code-review']), true)
+  assert.equal(isTask('/compact', {}, ['code-review']), false)
+  assert.equal(isTask('/clear', { command: 'clear' }, ['code-review']), false)
+  assert.equal(isTask('/code-review x', { command: 'code-review' }, ['code-review']), true)
+  assert.equal(isTask('/code-review x', { isMeta: true }, ['code-review']), false)
+  assert.equal(isTask('!ls', {}, ['ls']), false)
+  assert.equal(isTask('fix the bug', {}, ['code-review']), true)
+  assert.equal(slashAllowed('/caveman:caveman-review', ['caveman-review']), true)
+  assert.equal(slashAllowed('/caveman:caveman-review', ['caveman:caveman-review']), true)
+  assert.equal(slashAllowed('/caveman-review', ['caveman:caveman-review']), false)
+  assert.equal(slashAllowed('/code-reviewer', ['code-review']), false)
+  assert.equal(slashAllowed('/', ['']), false)
 })
 
 test('override grammar: only trusted typed text is a command (D1)', () => {

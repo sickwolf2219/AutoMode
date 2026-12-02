@@ -78,9 +78,24 @@ export function namedEffort(text: string): Effort | undefined {
 // Short replies that steer the running task. They reuse its classification.
 export const FOLLOW_UP = /^(go( ahead)?|ok(ay)?|yes( please)?|y|yep|sure|continue|proceed|do it|next|lgtm|sounds good|thanks?|thank you|now (commit|push|run the tests|fix (it|them|the tests))( it)?)[.!\s]*$/i
 
-export function isTask(text: string, meta: { command?: unknown; isMeta?: boolean }): boolean {
+// slashAllowed: the prompt starts with a slash command the person listed in config.json `slashRoute`. A name matches with or
+// without its plugin prefix (`caveman-review` and `caveman:caveman-review` both match `/caveman:caveman-review`), in any case.
+export function slashAllowed(text: string, allow: readonly string[] = []): boolean {
+  if (!allow.length) return false
+  const m = text.trim().match(/^\/([\w:.-]+)/)
+  if (!m) return false
+  const name = m[1].toLowerCase()
+  const short = name.slice(name.lastIndexOf(':') + 1)
+  return allow.some((a) => { const x = String(a).trim().replace(/^\//, '').toLowerCase(); return !!x && (x === name || x === short) })
+}
+
+// isTask: a person's prompt the router should classify. A slash command is not one, unless the person listed it in `allow`.
+// A listed command is routed even when the host marks it as a command; injected text (isMeta) and `!` shell lines never are.
+export function isTask(text: string, meta: { command?: unknown; isMeta?: boolean }, allow: readonly string[] = []): boolean {
   const t = text.trim()
-  return !!t && !meta.command && !meta.isMeta && !t.startsWith('/') && !t.startsWith('!')
+  if (!t || meta.isMeta || t.startsWith('!')) return false
+  if (slashAllowed(t, allow)) return true
+  return !meta.command && !t.startsWith('/')
 }
 
 export interface JudgeAnswer {
