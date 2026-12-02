@@ -1,7 +1,8 @@
 // Scenarios A-F from the production-hardening plan, as golden traces: each one drives the router through
 // mocked engine events and checks the decision and request records it writes. These prove the policy
 // and its wiring; they do not prove live API behavior (docs/automode-v4-release.md lists what does).
-import { describe, expect, test } from 'claude-code/testing'
+import { describe, expect } from 'claude-code/testing'
+import { test } from './harness.ts'
 import { __reset } from '../hooks/v4.ts'
 import { harness, judge, records, says } from './harness.ts'
 

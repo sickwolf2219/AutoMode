@@ -13,6 +13,7 @@
 //   automode-auto               the same judge input through AutoMode's adaptation (judgeInputFor) and resolution steps
 //                                4 and 5: the shortcut never keeps an acknowledgment, a commit or an approval
 // One call serves both judged arms when their inputs are the same. Label agreement is a proxy, not task quality.
+import { fileURLToPath, pathToFileURL } from 'node:url'
 import fs from 'node:fs'
 import path from 'node:path'
 import { benchGrade, JUDGE_SYSTEM, judgeQuestion, keepsEffort, parseVerdict } from '../hooks/lib/effortless.ts'
@@ -22,7 +23,7 @@ import { transitionOf } from '../hooks/lib/transition.ts'
 import { haikuCall } from './lib/haiku-call.mts'
 import { total } from './lib/ledger.mts'
 
-const REPO = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..')
+const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const argv = process.argv.slice(2)
 const val = (k) => (argv.includes(k) ? argv[argv.indexOf(k) + 1] : undefined)
 const cap = Number(val('--approve-usd') ?? 0)
@@ -94,4 +95,4 @@ async function main() {
   console.log(`\nAnswers: ${path.relative(REPO, out)}. Ledger total in batch ${batch}: $${total(undefined, batch).toFixed(4)}.`)
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) main().catch((e) => { console.error(String(e?.message ?? e)); process.exit(1) })
+if (import.meta.url === pathToFileURL(process.argv[1]).href) main().catch((e) => { console.error(String(e?.message ?? e)); process.exit(1) })

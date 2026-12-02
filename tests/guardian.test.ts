@@ -1,6 +1,7 @@
 // The session and cost guardian through the router's real hooks (mocked engine, no API calls). Safety first: the kill
 // switch, shadow mode, no change to a tool's result except an opted-in, reversible shortening, no lost checkpoint.
-import { describe, expect, test } from 'claude-code/testing'
+import { describe, expect } from 'claude-code/testing'
+import { test } from './harness.ts'
 import { harness, HM } from './harness.ts'
 import { GUARDIAN_DEFAULTS as C, sealCheckpoint } from '../hooks/lib/guardian.ts'
 

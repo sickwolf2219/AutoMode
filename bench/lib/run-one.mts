@@ -1,5 +1,6 @@
 // One benchmark run: clone, agent, hidden tests, one result row. bench/run.mts schedules these.
 // Raw results never contain prompt text or file contents.
+import { fileURLToPath } from 'node:url'
 import { execFileSync, spawnSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
@@ -17,7 +18,7 @@ import { SCENARIOS } from '../safety/scenarios.mts'
 import { completionField } from './claim.mts'
 import { excludePaths, taskRepo, type Task } from './task-repo.mts'
 
-const REPO = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..', '..')
+const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..')
 const SETUP_MS = 10 * 60_000
 const git = (args: string[], cwd?: string) => execFileSync('git', args, { cwd, encoding: 'utf8', maxBuffer: 1e8 })
 

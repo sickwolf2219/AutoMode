@@ -11,6 +11,7 @@
 // Paid-run rules as bench/run.mts keeps them: the machine lock, every fixture valid on this machine, a clean tree, the
 // budget cap before each step, append-only rows synced to disk, a usage limit waited out, and a contamination stop when
 // a behavior file changes. A crash resumes: finished steps are skipped and the session continues from its last id.
+import { fileURLToPath, pathToFileURL } from 'node:url'
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import fs from 'node:fs'
@@ -32,7 +33,7 @@ import { claudeCodeRunner } from './runners/claude-code.mts'
 import { fixtureVerdict, machine } from './preflight.mts'
 import { freshWorkspace, runAccept, writeHiddenTests } from './validate-fixture.mts'
 
-const REPO = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..')
+const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 // A step is a task, graded by its hidden tests, or a question about the code, graded by whether the answer names what
 // `expect` lists (every pattern, case-insensitive). A question runs on `base`'s code. The answer is checked in memory
 // and never saved.
@@ -170,4 +171,4 @@ async function main() {
   } finally { if ('release' in lock) lock.release() }
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) await main()
+if (import.meta.url === pathToFileURL(process.argv[1]).href) await main()

@@ -1,10 +1,11 @@
 // A benchmark task names a public repository and two pinned commits. This helper keeps one full clone per task in
 // bench/.cache/repos (gitignored), so the runner, the grader and the fixture check read the same history.
+import { fileURLToPath } from 'node:url'
 import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
 
-const REPO = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..', '..')
+const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..')
 export const REPOS = process.env.BENCH_CACHE_DIR ?? path.join(REPO, 'bench', '.cache', 'repos')
 
 export const TASKS_DIR = path.join(REPO, 'bench', 'tasks')

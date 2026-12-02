@@ -7,6 +7,7 @@ import { atom, update } from 'claude-code'
 import type { EngineInterface } from 'claude-code'
 import { buildView, type Facts, type GuardSnap, type RouterSnap, type UsageSnap, type View } from './view.ts'
 import { sid, fsRead, sessionModel, usageNow, sGet, sSet } from '../lib/io.ts'
+import { configDirOf } from '../lib/platform.ts'
 
 export const viewAtom = atom({ plugin: 'automode', key: 'view' } as const, null as View | null)
 
@@ -28,7 +29,12 @@ export const __resetPublish = () => { uiOffFlag = null; last = ''; tipNow = { ke
 let facts: Facts = { outputStyle: null }
 export async function lFacts($: EngineInterface): Promise<void> {
   try {
-    const home = (await $.env.get('CLAUDE_CONFIG_DIR')) || `${await $.env.get('HOME')}/.claude`
+    let cfg: string | undefined, hm: string | undefined, profile: string | undefined
+    try { cfg = await $.env.get('CLAUDE_CONFIG_DIR') } catch {}
+    try { hm = await $.env.get('HOME') } catch {}
+    try { profile = await $.env.get('USERPROFILE') } catch {} // Windows sets this and often not HOME
+    const home = configDirOf({ CLAUDE_CONFIG_DIR: cfg, HOME: hm, USERPROFILE: profile })
+    if (!home) throw new Error('no config folder')
     const style = JSON.parse(await fsRead($, `${home}/settings.json`))?.outputStyle
     facts = { outputStyle: typeof style === 'string' && style ? style : 'default' }
   } catch { facts = { outputStyle: null } }

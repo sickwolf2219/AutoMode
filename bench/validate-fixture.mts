@@ -4,6 +4,7 @@
 // run with the task's own `accept` command. Those tests become the hidden acceptance tests. No model call, no spend.
 // It also checks the task file itself (bench/lib/task-repo.mts `problems`). Network: it clones the task's public repository.
 // bench/fixture-check.mts imports the workspace helpers below, so both tools build the same workspace.
+import { pathToFileURL } from 'node:url'
 import { execFileSync, spawnSync } from 'node:child_process'
 import fs from 'node:fs'
 import os from 'node:os'
@@ -60,7 +61,7 @@ export function validate(task: Task, dir = scratch) {
   }
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   // --offline checks the task files only, with no clone and no test run, so CI can run it on every pull request.
   if (argv.includes('--offline')) {
     const seen = new Set<string>()

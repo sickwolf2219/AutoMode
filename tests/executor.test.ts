@@ -1,5 +1,6 @@
 // The Sonnet executor end to end in the mocked engine: the route, what can still move it, and the shadow route.
-import { describe, expect, test } from 'claude-code/testing'
+import { describe, expect } from 'claude-code/testing'
+import { test } from './harness.ts'
 import { harness, judge, perModel, records } from './harness.ts'
 
 const prompts = (r: any[]) => r.filter((x) => x.kind === 'decision' && x.point === 'prompt')

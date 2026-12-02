@@ -11,6 +11,8 @@ import { decide, rowClass, type Policy } from './lib/decide.mts'
 import { agentCommand } from './preflight.mts'
 import { workspaceEnv } from './runners/claude-code.mts'
 
+const WIN = process.platform === 'win32' ? 'needs POSIX sh stubs, sh -c or symlinks, which Windows lacks' : false
+
 const policy: Policy = JSON.parse(fs.readFileSync('bench/experiments/policies/rescue-ship-v1.json', 'utf8'))
 
 test('reuse: an identical execution stands; a ladder-only change stands only for a run with no ladder action', () => {
@@ -109,7 +111,7 @@ test('regrade: a saved diff is graded again with no model call', () => {
   fs.rmSync(dir, { recursive: true, force: true })
 })
 
-test('agent environment: every path the accept command sets, made absolute; src layouts too (jinja, marshmallow)', async () => {
+test('agent environment: every path the accept command sets, made absolute; src layouts too (jinja, marshmallow)', { skip: WIN }, async () => {
   const { graderPaths } = await import('./runners/claude-code.mts')
   assert.deepEqual(graderPaths('PYTHONPATH=src:.bench-deps python3 -m pytest -q tests', '/w'), { PYTHONPATH: '/w/src:/w/.bench-deps' })
   assert.deepEqual(graderPaths('npm ci && NODE_PATH=lib FOO=1 node t.js', '/w'), { NODE_PATH: '/w/lib' })

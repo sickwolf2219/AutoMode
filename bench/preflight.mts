@@ -13,6 +13,7 @@
 //   lock         no other paid experiment holds the machine-wide lock
 //   budget       the expected cost of the new paid slots fits the budget
 // It writes bench/results/preflight/<id>.json with the plan hash. bench/run.mts starts a paid run only for that hash.
+import { fileURLToPath, pathToFileURL } from 'node:url'
 import { execFileSync, spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import fs from 'node:fs'
@@ -35,7 +36,7 @@ import { freshWorkspace, runAccept, writeHiddenTests } from './validate-fixture.
 import { classify as classifyFailure, isCheck, onlyMissingTools } from '../hooks/lib/failures.ts'
 import { HELDOUT } from './split.mts'
 
-const REPO = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..')
+const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const argv = process.argv.slice(2)
 const arg = (n: string) => { const i = argv.indexOf(`--${n}`); return i >= 0 ? argv[i + 1] : undefined }
 const skip = new Set((arg('skip') ?? '').split(',').filter(Boolean))
@@ -99,7 +100,7 @@ export function historyCheck(root = path.join(configDir(), 'projects')): { sessi
   return out
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   const id = arg('experiment')
   if (!id) { console.error('usage: preflight.mts --experiment <id>'); process.exit(1) }
   const checks: CheckResult[] = []

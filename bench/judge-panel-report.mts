@@ -4,13 +4,14 @@
 // score effort only, so this says nothing about task quality.
 //
 //   node bench/judge-panel-report.mts [panel.jsonl]
+import { fileURLToPath } from 'node:url'
 import fs from 'node:fs'
 import path from 'node:path'
 import { benchGrade } from '../hooks/lib/effortless.ts'
 import { automodeRoute, upstreamRoute, type LabeledCase, type PanelRow, type Route, type Slots } from './lib/judge-replay.mts'
 import { pairedDelta } from './lib/stats.mts'
 
-const REPO = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..')
+const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const file = process.argv[2] ?? path.join(REPO, 'bench', 'results', 'judge-panel.jsonl')
 const cases: LabeledCase[] = JSON.parse(fs.readFileSync(path.join(REPO, 'bench', 'external', 'effortless', 'judge-cases.json'), 'utf8')).cases
 const rows: PanelRow[] = fs.readFileSync(file, 'utf8').trim().split('\n').map((l) => JSON.parse(l))

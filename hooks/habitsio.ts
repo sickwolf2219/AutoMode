@@ -20,12 +20,22 @@ export async function habitsLoad($: EngineInterface): Promise<Habits> {
   try { return parseHabits(await fsRead($, `${await v4DataDir($)}/habits.json`)) } catch { return EMPTY_HABITS }
 }
 // habitsWrite saves through a temporary file and a rename, so a crash never leaves half a file for the next session to read.
+// Windows has no `mv` on PATH, so the rename goes through node first, then `mv`; if both fail the file is written directly (not atomic,
+// but parseHabits falls back to an empty file, so a torn write costs the habits, not a crash).
 export async function habitsWrite($: EngineInterface, h: Habits) {
+  let file = ''
+  const body = JSON.stringify(h)
   try {
-    const file = `${await v4DataDir($)}/habits.json`
-    await fsWrite($, `${file}.tmp`, JSON.stringify(h))
-    await proc($, ['mv', '-f', '--', `${file}.tmp`, file], { timeoutMs: 5_000 })
+    file = `${await v4DataDir($)}/habits.json`
+    await fsWrite($, `${file}.tmp`, body)
+    const r = await proc($, ['node', '-e', 'require("fs").renameSync(process.argv[1], process.argv[2])', `${file}.tmp`, file], { timeoutMs: 5_000 })
+    if (r.exitCode === 0) return
   } catch {}
+  try {
+    const r = await proc($, ['mv', '-f', '--', `${file}.tmp`, file], { timeoutMs: 5_000 })
+    if (r.exitCode === 0) return
+  } catch {}
+  try { if (file) await fsWrite($, file, body) } catch {}
 }
 
 const fid = (path: string) => { let h = 2166136261; for (let i = 0; i < path.length; i++) { h ^= path.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0 } return h.toString(36) }

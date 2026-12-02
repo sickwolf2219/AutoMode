@@ -1,5 +1,6 @@
 // Live savings end to end: a prompt AutoMode moves off the session's model shows its estimated saving in /automode.
-import { describe, expect, test } from 'claude-code/testing'
+import { describe, expect } from 'claude-code/testing'
+import { test } from './harness.ts'
 import { harness, judge, says } from './harness.ts'
 
 const low = { policy: 'auto', judge: judge({ tier: 'T1', newTask: true, confidence: 0.9 }), effortJudge: says('sonnet', 'medium'), config: { reachHaiku: true } }

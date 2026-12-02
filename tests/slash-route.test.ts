@@ -1,6 +1,7 @@
 // config.json `slashRoute`: a slash command the person listed is routed like a prompt, even as the first prompt of a
 // session. Every other slash command stays outside the router, as before.
-import { describe, expect, test } from 'claude-code/testing'
+import { describe, expect } from 'claude-code/testing'
+import { test } from './harness.ts'
 import { harness, judge } from './harness.ts'
 
 const setup = (slashRoute: string[]) => ({ policy: 'auto', judge: judge({ tier: 'T1' }), config: { activation: 'always', slashRoute } })

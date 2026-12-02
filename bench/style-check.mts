@@ -15,6 +15,7 @@
 //
 // What it does not show: it uses short single-turn prompts through `claude -p` with no tools. Long agentic sessions,
 // other models and other languages need their own runs. 20 cases is a small set.
+import { fileURLToPath } from 'node:url'
 import { spawnSync } from 'node:child_process'
 import fs from 'node:fs'
 import os from 'node:os'
@@ -23,7 +24,7 @@ import { add, ensure } from './lib/ledger.mts'
 import { compareArms, median, scoreCase } from './lib/style-check.mts'
 import { BENCH_PROFILE, CLAUDE_BIN } from './lib/local.mts'
 
-const REPO = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..')
+const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const CLAUDE = CLAUDE_BIN
 const PROFILE = process.env.STYLE_CHECK_PROFILE || BENCH_PROFILE
 const STYLE = 'automode:Concise'

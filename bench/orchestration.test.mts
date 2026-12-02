@@ -11,6 +11,8 @@ import { acquire, lockHeld, readLock } from './lib/lock.mts'
 import { admit, expectedUsd, resetAt } from './lib/admission.mts'
 import { gateProblem, planHash } from './lib/gate.mts'
 
+const WIN = process.platform === 'win32' ? 'needs POSIX sh stubs, sh -c or symlinks, which Windows lacks' : false
+
 const ROOT = fs.mkdtempSync(path.join(os.tmpdir(), 'am-orch-'))
 const SOURCE = path.join(ROOT, 'source')
 const BIN = path.join(ROOT, 'bin')
@@ -49,7 +51,7 @@ const calls = (dir: string) => (fs.existsSync(path.join(dir, 'calls.log')) ? fs.
 const fresh = (name: string) => { const d = path.join(ROOT, name); fs.mkdirSync(d, { recursive: true }); return d }
 const until = async (check: () => boolean, ms = 20_000) => { const end = Date.now() + ms; while (!check()) { if (Date.now() > end) throw new Error('timed out'); await new Promise((r) => setTimeout(r, 50)) } }
 
-test('kill -9 mid-run: the finished row stays, the run in flight is UNKNOWN and held, the rest runs', async () => {
+test('kill -9 mid-run: the finished row stays, the run in flight is UNKNOWN and held, the rest runs', { skip: WIN }, async () => {
   const dir = fresh('kill')
   const child = spawn(process.execPath, args(dir), { env: env(dir, 'slow', { FAKE_CLAUDE_MS: '1500' }), stdio: 'ignore' })
   const ev = eventsFile(path.join(dir, 'r.jsonl'))
@@ -71,7 +73,7 @@ test('kill -9 mid-run: the finished row stays, the run in flight is UNKNOWN and 
   assert.match(cli(dir, 'solve').stdout, /0 to run/)
 })
 
-test('two runners at once: the second refuses while the first holds the lock', async () => {
+test('two runners at once: the second refuses while the first holds the lock', { skip: WIN }, async () => {
   const dir = fresh('dual')
   const first = spawn(process.execPath, args(dir), { env: env(dir, 'slow', { FAKE_CLAUDE_MS: '1500' }), stdio: 'ignore' })
   await until(() => !!readLock(path.join(dir, 'lock', 'paid.lock')))
@@ -94,7 +96,7 @@ test('a stale lock (dead owner) is taken over; a live one is not', () => {
   if ('release' in got) got.release()
 })
 
-test('a usage limit pauses at once: one session, exit 75, the stated reset saved, no busy loop', () => {
+test('a usage limit pauses at once: one session, exit 75, the stated reset saved, no busy loop', { skip: WIN }, () => {
   const dir = fresh('quota')
   const t0 = Date.now()
   const r = cli(dir, 'quota-reset', ['--parallel', '1'])
@@ -127,7 +129,7 @@ test('gateProblem: a changed plan, a failed check or an old report each block', 
   assert.match(gateProblem({ ...ok, at: new Date(Date.now() - 25 * 3_600_000).toISOString() }, hash)!, /older than 24 hours/)
 })
 
-test('reuse: a finished row with the same run id in an earlier file is copied, not paid for', () => {
+test('reuse: a finished row with the same run id in an earlier file is copied, not paid for', { skip: WIN }, () => {
   const first = fresh('reuse-a')
   cli(first, 'solve')
   const second = fresh('reuse-b')
@@ -175,7 +177,7 @@ test('supervisor: sleeps to a stated reset, stops on no reset or any other exit,
   assert.equal(nextAction(75, { reset_at: new Date(now + MAX_SLEEP_MS + 1).toISOString() }, now).act, 'stop')
 })
 
-test('supervisor end to end: a limit with a reset in the past resumes and finishes the plan', () => {
+test('supervisor end to end: a limit with a reset in the past resumes and finishes the plan', { skip: WIN }, () => {
   const dir = fresh('supervise')
   // The first cycle hits the limit (reset already past), the second finishes: the supervisor loops once, then exits 0.
   const fakeRunner = path.join(dir, 'runner.mjs')
@@ -185,7 +187,7 @@ test('supervisor end to end: a limit with a reset in the past resumes and finish
   assert.equal(fs.readFileSync(path.join(dir, 'cycles'), 'utf8'), '2')
 })
 
-test('60-slot simulation: a usage limit, a kill -9 and resumes end with 60 unique rows and nothing paid twice', async () => {
+test('60-slot simulation: a usage limit, a kill -9 and resumes end with 60 unique rows and nothing paid twice', { skip: WIN }, async () => {
   const dir = fresh('sim60')
   const tdir = path.join(dir, 'tasks')
   fs.mkdirSync(tdir)
@@ -229,7 +231,7 @@ test('60-slot simulation: a usage limit, a kill -9 and resumes end with 60 uniqu
   assert.match(spawnSync(process.execPath, simArgs(), { encoding: 'utf8', env: e('solve') }).stdout, /0 to run/)
 })
 
-test('a behavior file edited while the run is live: the row is contaminated, invalid, and the run stops', async () => {
+test('a behavior file edited while the run is live: the row is contaminated, invalid, and the run stops', { skip: WIN }, async () => {
   // Found live: an edit to hooks/lib/completion.ts during v5 changed what 3 in-flight sessions ran, and nothing noticed.
   const dir = fresh('contaminated')
   const code = path.join(dir, 'code')
@@ -250,7 +252,7 @@ test('a behavior file edited while the run is live: the row is contaminated, inv
   assert.equal(rowClass(row), 'harness_invalid')
 })
 
-test('E5 sessions: two tasks in one continuing session, each graded, the second resumed, a crash resumes', async () => {
+test('E5 sessions: two tasks in one continuing session, each graded, the second resumed, a crash resumes', { skip: WIN }, async () => {
   const dir = fresh('e5')
   const expFile = path.join(dir, 'e5.json')
   fs.writeFileSync(expFile, JSON.stringify({ id: 'e5-test', description: 't', arms: ['sonnet-high'], sessions: { pair: ['one', { ask: 'Where is add defined?', expect: ['done'], base: 'two' }, { ask: 'Which file?', expect: ['nowhere\\.js'], base: 'two' }, 'two'] }, budget_usd: 5, run_cap_usd: 3 }))

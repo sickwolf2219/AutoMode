@@ -23,6 +23,7 @@ import {
 import { FOLLOW_UP, isTask } from './lib/classify.ts'
 import { familyOf } from './lib/prices.ts'
 import { guardianOverrides } from './lib/settings.ts'
+import { configDirOf } from './lib/platform.ts'
 import { currentOptions, storedOptions } from './options.ts'
 import { publish } from './ui/publish.ts'
 import type { GuardSnap } from './ui/view.ts'
@@ -92,9 +93,11 @@ async function dataDir($: EngineInterface): Promise<string> {
   let dir: string | undefined
   try { dir = await $.env.get('CLAUDE_PLUGIN_DATA') } catch {}
   if (dir) return dir
-  let home: string | undefined
-  try { home = (await $.env.get('CLAUDE_CONFIG_DIR')) ?? `${await $.env.get('HOME')}/.claude` } catch {}
-  return `${home ?? '.'}/plugins/data/automode`
+  let cfg: string | undefined, home: string | undefined, profile: string | undefined
+  try { cfg = await $.env.get('CLAUDE_CONFIG_DIR') } catch {}
+  try { home = await $.env.get('HOME') } catch {}
+  try { profile = await $.env.get('USERPROFILE') } catch {} // Windows sets this and often not HOME
+  return `${configDirOf({ CLAUDE_CONFIG_DIR: cfg, HOME: home, USERPROFILE: profile }) ?? '.'}/plugins/data/automode`
 }
 const safeName = (s: string) => s.replace(/[^\w.-]/g, '_')
 // One checkpoint file per session, in a folder per project, so concurrent sessions in one repository never overwrite each
@@ -256,7 +259,10 @@ async function cleanup($: EngineInterface) {
   await walk(`${dir}/guardian`, RETENTION_MS.guardian, 0)
   const safe = old.filter((p) => p.startsWith(`${dir}/checkpoints/`) || p.startsWith(`${dir}/outputs/`) || p.startsWith(`${dir}/guardian/`)).slice(0, 200)
   if (!safe.length) return
-  try { await proc($, ['rm', '-f', '--', ...safe], { timeoutMs: 10_000 }); await record($, { event: 'cleanup', removed: safe.length }) } catch {}
+  // Windows has no `rm` on PATH, so node deletes first; `rm` stays as the fallback where node is missing.
+  const gone = async (argv: string[]) => { try { return (await proc($, argv, { timeoutMs: 10_000 })).exitCode === 0 } catch { return false } }
+  const removed = (await gone(['node', '-e', 'for (const p of process.argv.slice(1)) { try { require("fs").rmSync(p, { force: true }) } catch {} }', ...safe])) || (await gone(['rm', '-f', '--', ...safe]))
+  if (removed) await record($, { event: 'cleanup', removed: safe.length })
 }
 
 async function readUsage($: EngineInterface): Promise<{ usd: number | null; tokens: number }> {

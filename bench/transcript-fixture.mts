@@ -3,13 +3,14 @@
 // Turns a saved benchmark session into a small, permanent regression fixture: the tool calls only, in order. It keeps
 // each command and the tail of each check's output, and drops all model text. Paths are scrubbed: the run folder
 // becomes <wt> and any home folder becomes /Users/u. No model call. The fixture goes to bench/fixtures/transcripts/.
+import { fileURLToPath, pathToFileURL } from 'node:url'
 import fs from 'node:fs'
 import path from 'node:path'
 import { isCheck } from '../hooks/lib/failures.ts'
 import { toolEvents } from './lib/replay.mts'
 import { configDir } from './lib/run-evidence.mts'
 
-const DIR = path.join(path.dirname(new URL(import.meta.url).pathname), 'fixtures', 'transcripts')
+const DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), 'fixtures', 'transcripts')
 export const scrub = (s: string) => s
   .replace(/\/(?:private\/)?var\/folders\/[^\s'"]*?\/T\/am-bench\/[^\s/'"]+\/wt/g, '<wt>')
   .replace(/\/(?:private\/)?var\/folders\/[^\s'"]+/g, '<tmp>')
@@ -22,7 +23,7 @@ export function findSession(id: string): string | null {
   return null
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   const [id, name] = process.argv.slice(2)
   const wi = process.argv.indexOf('--why')
   const file = id && findSession(id)

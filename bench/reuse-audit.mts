@@ -3,6 +3,7 @@
 // For each finished row: may it stand after the code change, or must it be paid for again, and why. It reads the
 // row's plugin records and replays its transcript through the current ladder code. No model call. With --from and
 // --to it computes the changed behavior files from git instead of --changed.
+import { pathToFileURL } from 'node:url'
 import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
@@ -34,7 +35,7 @@ export function audit(rows: any[], changed: string[]) {
   })
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   const argv = process.argv.slice(2)
   const arg = (n: string) => { const i = argv.indexOf(`--${n}`); return i >= 0 ? argv[i + 1] : undefined }
   const file = argv.find((a, i) => !a.startsWith('--') && !argv[i - 1]?.startsWith('--'))

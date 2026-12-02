@@ -16,6 +16,7 @@
 //   3 verdicts   the 60 recorded judge-v2 answers (bench/results/judge-v2-2026-10-20.json) run through
 //                the optimizer, scored against their tier labels: under, within, over.
 // Plus the outcome dataset from the pilot runs, labeled exploratory (the six tasks were used in tuning).
+import { fileURLToPath } from 'node:url'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
@@ -34,7 +35,7 @@ import { keepsRoute } from '../hooks/lib/effort.ts'
 import { TIERS } from '../hooks/lib/types.ts'
 import { BENCH_PROFILE } from './lib/local.mts'
 
-const here = path.dirname(new URL(import.meta.url).pathname)
+const here = path.dirname(fileURLToPath(import.meta.url))
 const args = process.argv.slice(2)
 const roots = []
 const decisionFiles = []

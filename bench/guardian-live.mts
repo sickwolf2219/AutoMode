@@ -13,6 +13,7 @@
 // so config.json stays as shipped. Model: Claude Haiku 5.5 (the cheapest; the guardian is model-independent) with
 // everySession, so the router stays inactive and only the guardian is under test. Each check passes or fails on the
 // guardian's own records, the transcript, and the files on disk, never on the model's prose.
+import { fileURLToPath, pathToFileURL } from 'node:url'
 import { execFileSync, spawnSync, spawn } from 'node:child_process'
 import fs from 'node:fs'
 import os from 'node:os'
@@ -20,7 +21,7 @@ import path from 'node:path'
 import { ensure as ledgerEnsure, add as ledgerAdd } from './lib/ledger.mts'
 import { BENCH_PROFILE, CLAUDE_BIN } from './lib/local.mts'
 
-const REPO = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..')
+const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const PROFILE = BENCH_PROFILE
 const CLAUDE = CLAUDE_BIN
 const DATA = path.join(PROFILE, 'plugins', 'data', 'automode')
@@ -193,7 +194,7 @@ export function gradeVscode(sessions) {
   }
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   const selected = CHECKS.filter((c) => !only || only.includes(c.id))
   const estimate = selected.reduce((a, c) => a + c.calls.length * PER_CALL_ESTIMATE, 0)
   if (argv.includes('--evaluate-vscode')) {

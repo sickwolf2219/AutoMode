@@ -1,6 +1,7 @@
 // Integration behavior of the auto-mode code path: mode transitions, provider failure, subagent routing,
 // the request ledger, per-session record files, and routing-quality records. Mocked engine; no API calls.
-import { describe, expect, test } from 'claude-code/testing'
+import { describe, expect } from 'claude-code/testing'
+import { test } from './harness.ts'
 import { harness, judge, records, says } from './harness.ts'
 
 const decisions = (r: any[]) => r.filter((x) => x.kind === 'decision')

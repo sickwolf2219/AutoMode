@@ -1,6 +1,7 @@
 // Delegated reads end to end in the mocked engine: the gate stops once, shadow changes nothing, and extract keeps only
 // evidence that matches the file. The rules themselves are in tests/delegation.test.mts.
-import { describe, expect, test } from 'claude-code/testing'
+import { describe, expect } from 'claude-code/testing'
+import { test } from './harness.ts'
 import { harness, records } from './harness.ts'
 
 const BIG = '/repo/big.py'

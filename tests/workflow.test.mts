@@ -1,5 +1,6 @@
 // Tests for workflows/run.js. The test runs the script body with mocked workflow globals
 // (agent, parallel, phase, log), so no model is called.
+import { fileURLToPath } from 'node:url'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
@@ -7,7 +8,7 @@ import path from 'node:path'
 import { workflowArgs } from '../hooks/lib/stages.ts'
 import { demandOf } from '../hooks/lib/optimizer.ts'
 
-const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..')
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const SRC = fs.readFileSync(path.join(ROOT, 'workflows', 'run.js'), 'utf8').replace('export const meta', 'const meta')
 const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor
 const script = new AsyncFunction('args', 'agent', 'parallel', 'phase', 'log', SRC)

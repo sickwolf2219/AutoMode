@@ -15,6 +15,7 @@
 // consults, rework rate, required-review completion, routing overhead and turn latency.
 // Baselines reprice the same main requests on one fixed model: a fixed trajectory (same tokens, same steps), labeled as
 // an estimate. They say what the same work would have cost on that model, not what it would have achieved.
+import { pathToFileURL } from 'node:url'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
@@ -132,7 +133,7 @@ export function kpi(records) {
   }
 }
 
-if (import.meta.url === `file://${process.argv[1]}` || process.argv.includes('--kpi')) {
+if (import.meta.url === pathToFileURL(process.argv[1]).href || process.argv.includes('--kpi')) {
   const CONFIG_DIR = process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), '.claude')
   const DATA = process.env.CLAUDE_PLUGIN_DATA || path.join(CONFIG_DIR, 'plugins', 'data', 'automode')
   const argv = process.argv.slice(2).filter((a) => a !== '--kpi')

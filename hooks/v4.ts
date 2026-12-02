@@ -57,6 +57,7 @@ import { AUTO_ROUTE_SCHEMA, LOW_CONFIDENCE, autoFloors, costOf, escalationStep, 
 import { decisionRequired, firstCalls, legalEffort, optimizeAuto, ownEffort, runningRuledOut, secondCall, shortcutApplies, type AutoChoice, type FamilyVerdict } from './lib/auto.ts'
 import { COMPACT_SYSTEM, transcriptOf } from './lib/compact.ts'
 import { routerOverrides } from './lib/settings.ts'
+import { configDirOf } from './lib/platform.ts'
 import { currentOptions, storedOptions } from './options.ts'
 import { publish } from './ui/publish.ts'
 import type { AgentSnap, Ledger, RouterSnap } from './ui/view.ts'
@@ -319,7 +320,7 @@ async function loadV4($: EngineInterface) {
   // Thinking guard: read what Claude Code is configured with (never the request, which the mod cannot see).
   let settings: unknown = {}
   try {
-    const home = (await safe($.env.get('CLAUDE_CONFIG_DIR'))) || `${await safe($.env.get('HOME'))}/.claude`
+    const home = await cfgDir($)
     settings = JSON.parse(await fsRead($, `${home}/settings.json`))
   } catch { /* no readable settings: no signal */ }
   S.thinkingRisk = thinkingRisk({ MAX_THINKING_TOKENS: await safe($.env.get('MAX_THINKING_TOKENS')), AUTOMODE_THINKING_GUARD: await safe($.env.get('AUTOMODE_THINKING_GUARD')) }, settings)
@@ -512,7 +513,11 @@ async function noteLearned($: EngineInterface, corrected: boolean) {
 
 // cfgDir: Claude Code's config folder, where the transcripts (projects/) and the plugin data live.
 export async function cfgDir($: EngineInterface): Promise<string> {
-  try { return (await $.env.get('CLAUDE_CONFIG_DIR')) ?? `${await $.env.get('HOME')}/.claude` } catch { return '.' }
+  let cfg: string | undefined, home: string | undefined, profile: string | undefined
+  try { cfg = await $.env.get('CLAUDE_CONFIG_DIR') } catch {}
+  try { home = await $.env.get('HOME') } catch {}
+  try { profile = await $.env.get('USERPROFILE') } catch {} // Windows sets this and often not HOME
+  return configDirOf({ CLAUDE_CONFIG_DIR: cfg, HOME: home, USERPROFILE: profile }) ?? '.'
 }
 async function dataDir($: EngineInterface): Promise<string> {
   let dir: string | undefined
@@ -2844,10 +2849,9 @@ export async function v4Attachment($: EngineInterface, e: any, next: any) {
 // sigFile: a fixed path under the config dir, the same one an external signals writer writes. It does not use
 // CLAUDE_PLUGIN_DATA: a mod cannot see that variable, and the script's copy of it can name another folder.
 async function sigFile($: EngineInterface): Promise<string> {
-  let home: string | undefined
   // An empty CLAUDE_CONFIG_DIR means the default folder, as in the command hook (`||` there).
-  try { home = (await $.env.get('CLAUDE_CONFIG_DIR')) || `${await $.env.get('HOME')}/.claude` } catch {}
-  return `${home ?? '.'}/plugins/data/automode/signals/${S.sessionId.replace(/[^A-Za-z0-9_-]/g, '_')}.json`
+  const home = await cfgDir($)
+  return `${home}/plugins/data/automode/signals/${S.sessionId.replace(/[^A-Za-z0-9_-]/g, '_')}.json`
 }
 
 // syncSignals reads the signals file (an external signals writer writes it for an active session).

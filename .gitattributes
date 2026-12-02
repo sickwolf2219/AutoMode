@@ -1,0 +1,4 @@
+# Keep line endings the same on every platform. Tests hash and compare files byte for byte, so a CRLF checkout on Windows fails them.
+* text=auto eol=lf
+# Vendored upstream files keep the exact bytes of their source, which PROVENANCE.md checksums.
+bench/external/** -text

@@ -1,5 +1,6 @@
 // Result row, schema version 3. The flat fields stay as they were, because the report, the grader and bench/reconcile.mts
 // read them. Version 3 adds the blocks that make a row reproducible. A row never holds prompt text or file contents.
+import { fileURLToPath } from 'node:url'
 import { execFileSync, spawnSync } from 'node:child_process'
 import path from 'node:path'
 import { ANTHROPIC, familyOf, usageUsd } from '../../hooks/lib/prices.ts'
@@ -7,7 +8,7 @@ import type { RunEvidence } from './run-evidence.mts'
 
 export const RESULT_SCHEMA = 3
 export const COST_BASIS = 'api-list-equivalent'
-const REPO = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..', '..')
+const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..')
 
 export interface HarnessInfo { git_sha: string; dirty: boolean; runner: string; runner_version: string | null; node: string; platform: string }
 

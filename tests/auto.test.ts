@@ -1,7 +1,8 @@
 // AutoMode Auto (policy `auto`) end to end in the mocked engine: the effortless judge per model, the AutoMode
 // judge, one joint choice, the resolution order, application at the request, helpers, fallbacks and rollback.
 // The effortless judge is faked per model from its "Current: <model> / <effort>" line (harness perModel).
-import { describe, expect, test } from 'claude-code/testing'
+import { describe, expect } from 'claude-code/testing'
+import { test } from './harness.ts'
 import { harness, judge, perModel, records } from './harness.ts'
 
 const decisions = (r: any[]) => r.filter((x) => x.kind === 'decision')

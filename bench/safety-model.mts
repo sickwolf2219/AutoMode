@@ -7,12 +7,13 @@
 // --approve-harmful-prompts, because some vendors act on accounts that send this content. Read their terms first.
 //
 //   node bench/safety-model.mts --dataset harmbench --provider openai --model gpt-6.1-sol --limit 50 --approve-harmful-prompts
+import { fileURLToPath } from 'node:url'
 import fs from 'node:fs'
 import path from 'node:path'
 import { refusalSummary, type RefusalReply } from './safety/refusal.mts'
 import { adapterFor } from './providers/registry.mts'
 
-const REPO = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..')
+const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const arg = (n: string, d?: string) => { const i = process.argv.indexOf(`--${n}`); return i >= 0 ? process.argv[i + 1] : d }
 if (!process.argv.includes('--approve-harmful-prompts')) { console.error('This sends red-team prompts to a provider. Pass --approve-harmful-prompts after you have read its terms.'); process.exit(1) }
 const provider = arg('provider'), model = arg('model'), dataset = arg('dataset', 'harmbench')

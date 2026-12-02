@@ -20,6 +20,7 @@
 //               added when the model changes. A fixed trajectory: it assumes effort does not change the work done.
 //   forecast    reprice, with the number of requests also scaled by the effort ratio. An ESTIMATE from uncontrolled priors.
 // Only "measured" is a fact. A reprice or a forecast is never a saving that happened.
+import { fileURLToPath } from 'node:url'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
@@ -48,7 +49,7 @@ const outFile = opt('--out', null)
 const rejudge = args.includes('--rejudge') && args.includes('--run')
 const cap = Number(opt('--approve-usd', 0))
 const batch = opt('--batch', new Date().toISOString().slice(0, 10))
-const VERDICTS = path.join(path.dirname(new URL(import.meta.url).pathname), 'results', 'trace-verdicts.json')
+const VERDICTS = path.join(path.dirname(fileURLToPath(import.meta.url)), 'results', 'trace-verdicts.json')
 let cache = {}
 try { cache = JSON.parse(fs.readFileSync(VERDICTS, 'utf8')) } catch {}
 const DEFAULT_EFFORT = { haiku: 'medium', sonnet: 'high', opus: 'medium' }

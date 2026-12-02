@@ -5,6 +5,7 @@
 // Tokens are compared per model first, then dollars. $0, read-only.
 //
 //   node bench/reconcile.mts [--root ~/.claude-ectest/projects] [--runs bench/results/x.jsonl]...
+import { fileURLToPath, pathToFileURL } from 'node:url'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
@@ -12,7 +13,7 @@ import { listTranscripts, loadSession, readRecords } from './lib/transcripts.mts
 import { ANTHROPIC, familyOf, usageUsd } from '../hooks/lib/prices.ts'
 import { BENCH_PROFILE } from './lib/local.mts'
 
-const here = path.dirname(new URL(import.meta.url).pathname)
+const here = path.dirname(fileURLToPath(import.meta.url))
 const args = process.argv.slice(2)
 const roots = []
 const runFiles = []
@@ -76,7 +77,7 @@ export function reconcileRun(run, session, routerCalls = []) {
   return { run: run.run_id, oursUsd, reported, transcriptless, router, incomplete, attributions, gap, explainedGap, pass: Math.abs(explainedGap) <= TOLERANCE, rows }
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   const files = new Map(listTranscripts(roots).map((f) => [path.basename(f, '.jsonl'), f]))
   // The router's own records of in-mod model calls (judge, compaction), by session: measured usage.
   const recs = readRecords(path.join(BENCH_PROFILE, 'plugins', 'data', 'automode'))

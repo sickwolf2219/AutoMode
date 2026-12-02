@@ -12,6 +12,7 @@
 // no model change, at the same position (the first request of a prompt, where new text and injected context arrive, or
 // a continuation inside a turn). A change keeps the cache when its rewritten share is at most the matched control's 95th
 // percentile. No fixed threshold: the control sets the bar on the same machine and sessions.
+import { pathToFileURL } from 'node:url'
 import os from 'node:os'
 import path from 'node:path'
 import fs from 'node:fs'
@@ -64,7 +65,7 @@ export function account(pairs) {
   }
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   const args = process.argv.slice(2)
   const opt = (n, d) => { const i = args.indexOf(n); return i >= 0 ? args[i + 1] : d }
   const files = args.flatMap((a, i) => (args[i - 1] === '--file' ? [a] : []))

@@ -8,6 +8,7 @@
 // handoff and setup cost), and whether the model was set explicitly (agent definition or the call) or
 // inherited from the main session. Outcome, where the transcripts carry one: a workflow agent's final
 // state, or a subagent run that ended without a final response (stream incomplete).
+import { fileURLToPath } from 'node:url'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
@@ -15,7 +16,7 @@ import { listTranscripts, loadSubagents } from './lib/transcripts.mts'
 import { ANTHROPIC, familyOf, usageUsd } from '../hooks/lib/prices.ts'
 import { BENCH_PROFILE } from './lib/local.mts'
 
-const here = path.dirname(new URL(import.meta.url).pathname)
+const here = path.dirname(fileURLToPath(import.meta.url))
 const args = process.argv.slice(2)
 const roots = []
 let out = path.join(here, 'results', `subagents-${new Date().toISOString().slice(0, 10)}`)

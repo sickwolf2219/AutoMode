@@ -1,6 +1,7 @@
 // The person's own choices and the escalation ladder, end to end in the mocked engine (policy auto). The app's model and
 // effort stay what the app asks for: a rewrite this mod sends changes the request, never the app's value.
-import { describe, expect, test } from 'claude-code/testing'
+import { describe, expect } from 'claude-code/testing'
+import { test } from './harness.ts'
 import { harness, judge, perModel, records } from './harness.ts'
 
 const auto = (o: Record<string, unknown> = {}) => ({ policy: 'auto', ...o })

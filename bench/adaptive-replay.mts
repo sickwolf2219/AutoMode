@@ -7,6 +7,7 @@
 // shipped route, as the escalation ladder would. Compared with always following the shipped rules, always going cheaper, and an oracle that
 // picks the better start for each task, over many random streams; and on tasks held out from the stream, to see whether what it learned
 // carries over. Usage: node bench/adaptive-replay.mts [--episodes 300] [--length 150] [--out FILE]
+import { fileURLToPath } from 'node:url'
 import fs from 'node:fs'
 import path from 'node:path'
 import { EMPTY_LEARNED, noteTask, type Learned } from '../hooks/lib/learn.ts'
@@ -16,7 +17,7 @@ const args = process.argv.slice(2)
 const opt = (k: string, d?: string) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : d }
 const EPISODES = Number(opt('--episodes', '300'))
 const LENGTH = Number(opt('--length', '150'))
-const dir = path.join(path.dirname(new URL(import.meta.url).pathname), 'results')
+const dir = path.join(path.dirname(fileURLToPath(import.meta.url)), 'results')
 
 // task -> arm -> recorded runs
 type Run = { cost: number; ok: boolean }

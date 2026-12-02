@@ -1,7 +1,8 @@
 // The 2026-10 routing audit, end to end in the mocked engine: false overrides, held effort, short messages,
 // the first prompt's size, inadequate routes, challenges, rollback and escalation. Each test reproduces one recorded
 // failure. Tests that name policy `auto` hold the v4.1 safeguards that policy auto keeps (lib/auto.ts replaced v4.1).
-import { describe, expect, test } from 'claude-code/testing'
+import { describe, expect } from 'claude-code/testing'
+import { test } from './harness.ts'
 import { harness, judge, perModel, records, says } from './harness.ts'
 
 const decisions = (r: any[]) => r.filter((x) => x.kind === 'decision')

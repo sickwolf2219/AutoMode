@@ -5,12 +5,13 @@
 //   node bench/calibration-report.mts --effort answers.json --arm automode-auto
 //     Effort labels against the accepted sets: exact and acceptable accuracy, distance, and, with repeated labels per
 //     case, Brier, ECE and NLL from the empirical label frequency.
+import { fileURLToPath } from 'node:url'
 import fs from 'node:fs'
 import path from 'node:path'
 import { brier, ece, effortDistance, exactAgreement, mean, nll, replicaForecast, spearman, withinOne } from './lib/calibration.mts'
 import { DIMENSIONS } from './lib/grade-core.mts'
 
-const REPO = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..')
+const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const arg = (n: string) => { const i = process.argv.indexOf(`--${n}`); return i >= 0 ? process.argv[i + 1] : undefined }
 const jsonl = (f: string) => fs.readFileSync(f, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l))
 const fmt = (x: number | null) => (x === null ? 'n/a' : x.toFixed(3))

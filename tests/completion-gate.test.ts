@@ -1,6 +1,7 @@
 // The completion gate end to end in the mocked engine: evidence from real Bash output, the Stop block, one block per
 // task, and a contradiction reaching the escalation ladder. The rules themselves are in tests/completion.test.mts.
-import { describe, expect, test } from 'claude-code/testing'
+import { describe, expect } from 'claude-code/testing'
+import { test } from './harness.ts'
 import { harness, judge, records } from './harness.ts'
 
 const PROMPT = 'Fix parse so parse("a(") must return ok(a).'

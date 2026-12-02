@@ -2,6 +2,7 @@
 // proof-report.mts --experiment <id> --policies a.json,b.json [--out file.md]
 // Writes the publishable report of a paired experiment from its result rows and the decision policies fixed before
 // any row. No model call: anyone can rerun it on the committed rows and get the same numbers.
+import { fileURLToPath, pathToFileURL } from 'node:url'
 import fs from 'node:fs'
 import path from 'node:path'
 import { ARMS } from './arms.mts'
@@ -9,7 +10,7 @@ import { decide, rowClass, rowUsd, valid, type Policy } from './lib/decide.mts'
 import { loadExperiment } from './lib/experiment.mts'
 import { readRows } from './lib/plan.mts'
 
-const REPO = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..')
+const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const usd = (x: number | null | undefined) => (x === null || x === undefined ? '-' : `$${x.toFixed(2)}`)
 const median = (xs: number[]) => { if (!xs.length) return null; const s = [...xs].sort((a, b) => a - b); return s[Math.floor((s.length - 1) / 2)] }
 
@@ -59,7 +60,7 @@ export function report(id: string, policies: Policy[], file = path.join(REPO, 'b
   return lines.join('\n')
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   const arg = (n: string) => { const i = process.argv.indexOf(`--${n}`); return i >= 0 ? process.argv[i + 1] : undefined }
   const id = arg('experiment')
   const pols = (arg('policies') ?? '').split(',').filter(Boolean).map((f) => JSON.parse(fs.readFileSync(f, 'utf8')))

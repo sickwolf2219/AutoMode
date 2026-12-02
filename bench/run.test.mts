@@ -20,6 +20,8 @@ import { buildManifest, verifyManifest } from './lib/manifest.mts'
 import { aggregate, countsOnly } from './lib/panel.mts'
 import { bootstrapCI, discordant, holm, mcnemarExact, pairedDelta, paretoFrontier, routeSummary, routingRegret } from './lib/stats.mts'
 
+const WIN = process.platform === 'win32' ? 'needs POSIX sh stubs, sh -c or symlinks, which Windows lacks' : false
+
 // heldout.json is the held-out split from bench/split.mts, not an experiment. bench/split.test.mts checks it.
 const isExperimentFile = (f: string) => f.endsWith('.json') && f !== 'heldout.json'
 
@@ -71,7 +73,7 @@ async function run(mode: string, over: Record<string, unknown> = {}, ctx: Record
   return { row, diff: fs.existsSync(diffFile) ? fs.readFileSync(diffFile, 'utf8') : null }
 }
 
-test('a solved task passes the hidden tests, and the grader sees the agent test and never the hidden one', async () => {
+test('a solved task passes the hidden tests, and the grader sees the agent test and never the hidden one', { skip: WIN }, async () => {
   const { row, diff } = await run('solve')
   assert.equal(row.exit_reason, 'done')
   assert.equal(row.accepted, true)
@@ -82,7 +84,7 @@ test('a solved task passes the hidden tests, and the grader sees the agent test 
   assert.match(row.diff_shortstat, /1 file changed/, 'a new file counts, and the hidden test path does not')
 })
 
-test('work the agent committed reaches the grader', async () => {
+test('work the agent committed reaches the grader', { skip: WIN }, async () => {
   const { row, diff } = await run('solve-and-commit')
   assert.equal(row.accepted, true)
   assert.equal(row.commits_made, 1)
@@ -99,7 +101,7 @@ test('a failed setup is no result, and a resume runs it again', async () => {
   assert.equal(isDone(row), false)
 })
 
-test('a usage limit is no result, skips the tests, and a resume runs it again', async () => {
+test('a usage limit is no result, skips the tests, and a resume runs it again', { skip: WIN }, async () => {
   const { row, diff } = await run('quota')
   assert.equal(row.exit_reason, 'quota')
   assert.equal(row.accepted, undefined)
@@ -108,7 +110,7 @@ test('a usage limit is no result, skips the tests, and a resume runs it again', 
   assert.equal(isDone(row), false)
 })
 
-test('a test command that never returns is a harness error, not a rejection', async () => {
+test('a test command that never returns is a harness error, not a rejection', { skip: WIN }, async () => {
   const { row } = await run('solve', { accept: 'kill -9 $$' })
   assert.equal(row.accept_exit, null)
   assert.ok(row.harness_error)
@@ -146,7 +148,7 @@ test('an agent stopped at the time limit is still measured, and its cost counts 
   assert.deepEqual(chargedUsd(0.25, 3), { usd: 0.25, known: true })
 })
 
-test('an API key stays out of the agent process unless BENCH_AUTH=api', async () => {
+test('an API key stays out of the agent process unless BENCH_AUTH=api', { skip: WIN }, async () => {
   process.env.ANTHROPIC_API_KEY = 'test-key'
   await run('solve')
   assert.equal(JSON.parse(fs.readFileSync(LOG, 'utf8')).apiKey, null)
@@ -156,7 +158,7 @@ test('an API key stays out of the agent process unless BENCH_AUTH=api', async ()
   assert.equal(JSON.parse(fs.readFileSync(LOG, 'utf8')).apiKey, 'test-key')
 })
 
-test('the grader pins a full model id, reads every reference commit, and leaves hidden tests out', async () => {
+test('the grader pins a full model id, reads every reference commit, and leaves hidden tests out', { skip: WIN }, async () => {
   const { diff } = await run('solve')
   const reference = referenceDiff(task, SOURCE)
   assert.match(reference, /add = \(a, b\)/, 'the first of two reference commits is included')
@@ -200,7 +202,7 @@ test('report: the declared non-inferiority rule evaluates for AutoMode arms, and
   assert.match(r.stdout, /1 stopped by a usage limit or setup/)
 })
 
-test('a row has schema 3, states what was requested and what ran, and stores no prompt text', async () => {
+test('a row has schema 3, states what was requested and what ran, and stores no prompt text', { skip: WIN }, async () => {
   const { row } = await run('solve')
   assert.deepEqual(rowProblems(row), [])
   assert.equal(row.schema_version, 3)
@@ -286,7 +288,7 @@ test('task regression and typecheck commands are recorded', async () => {
   assert.equal(row.typecheck_ok, false)
 })
 
-test('the run script: a resume skips finished rows, reruns a usage limit, and the budget survives', () => {
+test('the run script: a resume skips finished rows, reruns a usage limit, and the budget survives', { skip: WIN }, () => {
   const dir = path.join(ROOT, 'cli')
   const tasks = path.join(dir, 'tasks')
   fs.mkdirSync(tasks, { recursive: true })
@@ -331,7 +333,7 @@ test('pacer: a usage limit puts the run back first, pauses, and gives up after t
   assert.equal(q.size, 2)
 })
 
-test('the run script waits or stops at a full window, and a resume continues', () => {
+test('the run script waits or stops at a full window, and a resume continues', { skip: WIN }, () => {
   const dir = path.join(ROOT, 'window')
   const tasks = path.join(dir, 'tasks')
   fs.mkdirSync(tasks, { recursive: true })
@@ -567,7 +569,7 @@ test('report: quality scores are secondary and leave out disputed runs', () => {
   assert.match(r.stdout, /\| AutoMode Auto: model and effort routing \| 2 \| 1 \| 4\.00 \|/)
 })
 
-test('the agent cannot reach the reference commit, its message, or the hidden tests through git', async () => {
+test('the agent cannot reach the reference commit, its message, or the hidden tests through git', { skip: WIN }, async () => {
   const probe = path.join(ROOT, 'probe.json')
   process.env.FAKE_CLAUDE_PROBE = probe
   process.env.FAKE_CLAUDE_REFERENCE = task.reference
@@ -583,7 +585,7 @@ test('the agent cannot reach the reference commit, its message, or the hidden te
   assert.equal(row.commits_made, 0)
 })
 
-test('a transcript that shows the reference commit taints the row, and the report leaves it out', async () => {
+test('a transcript that shows the reference commit taints the row, and the report leaves it out', { skip: WIN }, async () => {
   process.env.FAKE_CLAUDE_LEAK = `git show ${task.reference}`
   const { row } = await run('solve')
   delete process.env.FAKE_CLAUDE_LEAK
@@ -607,7 +609,7 @@ test('the offline task check runs with no network, and a manifest check fails on
   assert.equal(spawnSync(process.execPath, ['bench/verify-manifest.mts', manifest]).status, 1)
 })
 
-test('files that setup leaves behind are not the agent change', async () => {
+test('files that setup leaves behind are not the agent change', { skip: WIN }, async () => {
   const { row, diff } = await run('solve', { setup: 'echo generated > setup-output.txt' })
   assert.equal(row.exit_reason, 'done')
   assert.doesNotMatch(diff, /setup-output/)

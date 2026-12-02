@@ -1,9 +1,13 @@
 // Shared mod-test harness for the V4 router: the test's hooks stand for the engine (config, model, judge,
 // requests, spawns, tools, files). `setPrefix` sets the prompt size each request reports, so tests can
 // build a warm large context; the clock is the kit's mock clock.
-import { mock } from 'claude-code/testing'
+import { mock, test as kitTest } from 'claude-code/testing'
 import { __reset, projectKey } from '../hooks/v4.ts'
 import { __resetGuardian } from '../hooks/guardian.ts'
+
+// A step takes about a second on Windows, so a test with several rounds passes the runner's default 5 s limit. Every test file takes `test` from here.
+// The kit reads `timeout` (`timeoutMs` too, to be safe); a test can still set its own options.
+export const test = ((name: string, ...rest: any[]) => (kitTest as any)(name, { timeout: 60_000, timeoutMs: 60_000, ...(rest.length > 1 ? rest[0] : {}) }, rest[rest.length - 1])) as typeof kitTest
 
 export const HM = 'claude-sonnet-5-5[1m]'
 export const usage = (model: string, prompt = 30000) => ({ input_tokens: 500, output_tokens: 300, cache_read_input_tokens: prompt - 500, cache_creation_input_tokens: 0, model })
@@ -25,6 +29,9 @@ export type Setup = { extract?: string | null; ratios?: number[]; preflight?: { 
 const DEFAULT_POLICY: string | undefined = undefined
 
 let harnesses = 0
+
+// The test kit hands the fs mocks a Windows path (`C:\\data\\records\\x.jsonl`) for what the hooks wrote as `/data/records/x.jsonl`. Tests key their files by the POSIX form.
+const posix = (p: unknown) => String(p).replace(/^[A-Za-z]:/, '').replace(/\\/g, '/')
 
 export function harness(on: any, setup: Setup) {
   __reset()
@@ -69,9 +76,9 @@ export function harness(on: any, setup: Setup) {
   on('ui.toast', (_$: unknown, e: unknown) => { toasts.push(JSON.stringify(e)); return { value: undefined } })
   on('fs.read', (_$: unknown, e: { path: string }) => String(e.path).endsWith('config.json')
     ? { value: JSON.stringify({ router: 'v4', mode, activation: 'picker', pickerModel: HM, recordDecisions: true, ...(setup.config ?? {}) }) }
-    : { value: writes[e.path] ?? '' })
-  on('fs.exists', (_$: unknown, e: { path: string }) => ({ value: e.path in writes }))
-  on('fs.write', (_$: unknown, e: { path: string; text: string }) => { if (setup.failWrites?.test(e.path)) throw new Error('disk full'); writes[e.path] = e.text; return { value: undefined } })
+    : { value: writes[posix(e.path)] ?? '' })
+  on('fs.exists', (_$: unknown, e: { path: string }) => ({ value: posix(e.path) in writes }))
+  on('fs.write', (_$: unknown, e: { path: string; text: string }) => { if (setup.failWrites?.test(posix(e.path))) throw new Error('disk full'); writes[posix(e.path)] = e.text; return { value: undefined } })
   // The status line's figures: context size and the session's priced cost (the guardian reads both).
   let contextTokens = 10000, usd = 0, usageFails = false
   on('session.usage', () => { if (usageFails) throw new Error('usage unavailable'); return { value: { startedAt: 0, context: { tokens: contextTokens, window: 1000000 }, rateLimits: [], cost: { usd } } } })
@@ -90,7 +97,7 @@ export function harness(on: any, setup: Setup) {
     on('tool.list', () => ({ value: Array.from({ length: p.tools }, (_, i) => ({ name: `T${i}`, description: 'd'.repeat(36), mcp: false })) }))
   }
   on('tool.register', (_$: unknown, e: { name: string }) => { registered.push(e.name); return { value: { tool: `mcp__automode__${e.name}` } } })
-  on('fs.stat', (_$: unknown, e: { path: string }) => ({ value: { kind: 'file', size: (writes[e.path] ?? '').length, mtimeMs: 0, isLink: false } }))
+  on('fs.stat', (_$: unknown, e: { path: string }) => ({ value: { kind: 'file', size: (writes[posix(e.path)] ?? '').length, mtimeMs: 0, isLink: false } }))
   on('tool.check', (_$: unknown, e: { input: { file_path?: string } }) => ({ decision: /secret/.test(String(e.input?.file_path)) ? 'deny' : 'allow' }))
   // A same-model fork (the rescue packet): `fork` is its reply text, null when there is nothing to fork yet.
   on('model.fork', (_$: unknown, e: { prompt: string }) => { forks.push(e.prompt); return { value: setup.fork === null || setup.fork === undefined ? { isAnswered: false, reason: 'nothing-to-fork' } : { isAnswered: true, text: setup.fork, usage: usage(sessionModel, 30000) } } })

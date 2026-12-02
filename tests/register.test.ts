@@ -1,7 +1,8 @@
 // Tests for hooks/register.ts under `claude plugin test plugins/automode`. The test's own hooks
 // stand for the engine: the session's model, model completions, usage, agents, the clock, and the
 // bottom of each chain.
-import { describe, expect, test } from 'claude-code/testing'
+import { describe, expect } from 'claude-code/testing'
+import { test } from './harness.ts'
 
 const HM = 'claude-sonnet-5-5[1m]'
 const usage = { input_tokens: 300, output_tokens: 20, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 }

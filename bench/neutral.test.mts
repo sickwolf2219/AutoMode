@@ -28,6 +28,8 @@ import { clip, inside, runTool, toolSchemaSha256, TOOLS } from './runners/canoni
 import { neutralRunner } from './runners/neutral-agent.mts'
 import { dockerArgs, dockerSandbox, imagePinned, type Sandbox } from './runners/sandbox.mts'
 
+const WIN = process.platform === 'win32' ? 'needs POSIX sh stubs, sh -c or symlinks, which Windows lacks' : false
+
 const ROOT = fs.mkdtempSync(path.join(os.tmpdir(), 'am-neutral-test-'))
 after(() => fs.rmSync(ROOT, { recursive: true, force: true }))
 
@@ -167,7 +169,7 @@ test('the sandbox isolates by default, and network is opt-in', () => {
   assert.equal(imagePinned(`node@sha256:${'a'.repeat(64)}`), true)
 })
 
-test('a timed-out sandbox command gives no status and the container is killed', async () => {
+test('a timed-out sandbox command gives no status and the container is killed', { skip: WIN }, async () => {
   const bin = path.join(ROOT, 'docker-bin')
   fs.mkdirSync(bin, { recursive: true })
   const log = path.join(ROOT, 'docker.log')
@@ -190,7 +192,7 @@ test('a missing docker binary is a failed command, not a crash', async () => {
   assert.match(r.stderr, /ENOENT/)
 })
 
-test('file tools refuse paths that leave the workspace, by .. and by symlink', () => {
+test('file tools refuse paths that leave the workspace, by .. and by symlink', { skip: WIN }, () => {
   const w = fs.mkdtempSync(path.join(ROOT, 'w-'))
   const outside = fs.mkdtempSync(path.join(ROOT, 'out-'))
   fs.writeFileSync(path.join(outside, 'secret'), 'x')
@@ -209,7 +211,7 @@ const hostShell = (cwd: string): Sandbox => ({
   exec: async (command) => { const r = spawnSync('sh', ['-c', command], { cwd, encoding: 'utf8' }); return { status: r.status, stdout: r.stdout, stderr: r.stderr, timedOut: false } },
 })
 
-test('tools behave and report failure to the model', async () => {
+test('tools behave and report failure to the model', { skip: WIN }, async () => {
   const w = fs.mkdtempSync(path.join(ROOT, 't-'))
   const box = hostShell(w)
   const call = (name: string, args: Record<string, unknown>) => runTool({ id: 'x', name, args }, w, box, 1000)

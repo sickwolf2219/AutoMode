@@ -5,6 +5,7 @@
 //
 //   node bench/judge-panel.mts                                                   # dry run
 //   node bench/judge-panel.mts --run --passes 3 --parallel 8 --approve-usd 5 --out bench/results/judge-panel.jsonl
+import { fileURLToPath, pathToFileURL } from 'node:url'
 import { spawn } from 'node:child_process'
 import fs from 'node:fs'
 import os from 'node:os'
@@ -14,7 +15,7 @@ import { judgeInputFor } from '../hooks/lib/effortless-adapt.ts'
 import { JUDGE_SYSTEM as AUTOMODE_SYSTEM, judgePrompt, parseJudge } from '../hooks/lib/classify.ts'
 import { add, ensure } from './lib/ledger.mts'
 
-const REPO = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..')
+const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const argv = process.argv.slice(2)
 const val = (k: string, d?: string) => (argv.includes(k) ? argv[argv.indexOf(k) + 1] : d)
 const passes = Number(val('--passes', '3'))
@@ -102,4 +103,4 @@ async function main() {
   }))
   console.log(`Done: ${queue.length} calls, ${answered} answered, $${spent.toFixed(3)}.`)
 }
-if (import.meta.url === `file://${process.argv[1]}`) main().catch((e) => { console.error(String(e?.message ?? e)); process.exit(1) })
+if (import.meta.url === pathToFileURL(process.argv[1]).href) main().catch((e) => { console.error(String(e?.message ?? e)); process.exit(1) })

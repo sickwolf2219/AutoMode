@@ -3,13 +3,14 @@
 // Writes the held-out split of candidate tasks into `screen` and `confirm`, by the fixed rule in bench/lib/split.mts.
 // With no ids, the candidates are the tasks that no experiment file names yet. No model call, no spend.
 // Run it once, before any screen row exists, and commit the file. Never rerun it to move a task.
+import { fileURLToPath, pathToFileURL } from 'node:url'
 import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
 import { MAX_PER_REPO, RULE, splitHeldout } from './lib/split.mts'
 import { loadTasks } from './lib/task-repo.mts'
 
-const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..')
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 export const EXPERIMENTS = path.join(ROOT, 'bench', 'experiments')
 export const HELDOUT = path.join(EXPERIMENTS, 'heldout.json')
 
@@ -22,7 +23,7 @@ export function namedTasks(dir = EXPERIMENTS, skip: string[] = []) {
   return out
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   const argv = process.argv.slice(2)
   const flag = (name: string, d: string) => { const i = argv.indexOf(name); return i >= 0 ? argv[i + 1] : d }
   const out = flag('--out', HELDOUT)

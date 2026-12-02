@@ -9,6 +9,7 @@
 // Costs are calculated (usage x list price per model id, bench/spend-audit.mts), not billed.
 //
 // Usage: node bench/waste-audit.mts [--days 30] [--top 15] [--out FILE]
+import { pathToFileURL } from 'node:url'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
@@ -128,7 +129,7 @@ export function audit() {
 }
 
 const r2 = (x) => Math.round(x * 100) / 100
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   const S = audit()
   const total = S.reduce((a, s) => a + s.usd, 0)
   const T = S.reduce((a, s) => ({ input: a.input + s.tok.input, write: a.write + s.tok.write, read: a.read + s.tok.read, output: a.output + s.tok.output }), { input: 0, write: 0, read: 0, output: 0 })

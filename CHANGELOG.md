@@ -4,6 +4,10 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Fixed
+- Windows checks. Benchmark and test scripts built paths from `new URL(import.meta.url).pathname`, which gives `/C:/...` on Windows. They now use `fileURLToPath`, and the "run as main" guards use `pathToFileURL`. A `.gitattributes` keeps LF line endings, because the tests hash and compare files byte for byte. The mod-test harness reads the Windows paths the test kit hands it as POSIX paths and gives each test a longer time limit. Tests that need POSIX `sh` stubs or symlinks skip on Windows.
+- Windows. The plugin built its data path from `HOME`, which Windows often leaves unset, so it wrote `undefined/.claude/...` inside the working folder and learning never accumulated. It now falls back to `USERPROFILE` (`lib/platform.ts`). `habits.json` is renamed into place with `node` when `mv` is missing, and the guardian's retention cleanup deletes with `node` when `rm` is missing.
+
 ## [0.12.0] - 2026-11-20
 
 ### Added

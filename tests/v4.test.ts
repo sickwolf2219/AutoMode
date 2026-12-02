@@ -1,6 +1,7 @@
 // Mod tests for the V4 router (hooks/v4.ts through hooks/register.ts) under `claude plugin test`.
 // The test's hooks stand for the engine: config, model, judge, requests, spawns, tools, files.
-import { describe, expect, test } from 'claude-code/testing'
+import { describe, expect } from 'claude-code/testing'
+import { test } from './harness.ts'
 import { harness, judge, records, says } from './harness.ts'
 
 describe('V4: activation and modes', () => {

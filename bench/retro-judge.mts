@@ -12,6 +12,7 @@
 // names. A plan exit is judged again with the router's PLAN_EXIT_NOTE. The Current effort follows A7: the running
 // effort while the cache is warm (under an hour since the last request), else Anthropic's default.
 // Every call goes through the ledger. The text of a prompt goes only to the judge, never into the cache file.
+import { fileURLToPath, pathToFileURL } from 'node:url'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
@@ -35,7 +36,7 @@ const END = Date.now(), START = opt('--from') ? Date.parse(opt('--from')) : END 
 const WORKLOAD = opt('--workload', 'engineering')
 const CAP = Number(opt('--approve-usd', 0)), BATCH = opt('--batch', 'retro-judge'), JOBS = Number(opt('--jobs', 8))
 const ROOT = path.join(os.homedir(), '.claude/projects')
-export const VERDICTS = path.join(path.dirname(new URL(import.meta.url).pathname), 'results', 'retro-verdicts.json')
+export const VERDICTS = path.join(path.dirname(fileURLToPath(import.meta.url)), 'results', 'retro-verdicts.json')
 const DEFAULT_EFFORT = { haiku: 'medium', sonnet: 'high', opus: 'medium' }
 const HOUR = 3_600_000
 const EST = 0.0006 // per call, from the ledger's earlier judge batches (0.0003 to 0.0005)
@@ -138,7 +139,7 @@ async function judgeOne(pt) {
   return { anchor, allowed, hm, verdicts: Object.fromEntries(Object.entries(verdicts).map(([k, v]) => [k, clean(v)])), calls: (pt.exit ? 0 : 1) + families.length + (second ? 1 : 0) }
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   const cache = fs.existsSync(VERDICTS) ? JSON.parse(fs.readFileSync(VERDICTS, 'utf8')) : {}
   const points = sessions().flatMap(judgePoints).filter((p) => !(p.key in cache))
   const quick = points.filter((p) => !p.exit && shortcutApplies(keepsEffort(p.text, contextOf([{ role: 'assistant', text: p.lastReply.slice(0, 2000) }])), p.text, { required: false })).length

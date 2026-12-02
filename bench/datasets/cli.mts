@@ -8,6 +8,7 @@
 //   node bench/datasets/cli.mts import <results.jsonl> <upstream results.json> --run <arm__r1>
 //
 // Function-level tasks run third-party tests, so they need the neutral runner and its sandbox.
+import { fileURLToPath } from 'node:url'
 import crypto from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
@@ -15,7 +16,7 @@ import { DATASETS, type DatasetInfo } from './catalog.mts'
 import { bigCodePlan, liveCodePlan, materialize } from './codegen.mts'
 import { applyReport, evaluationCommand, predictions, sweTask } from './swebench.mts'
 
-const REPO = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..', '..')
+const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..')
 export const CACHE = process.env.BENCH_DATASET_CACHE ?? path.join(REPO, 'bench', '.cache', 'datasets')
 const arg = (n: string, d?: string) => { const i = process.argv.indexOf(`--${n}`); return i >= 0 ? process.argv[i + 1] : d }
 const dataFile = (d: DatasetInfo) => path.join(CACHE, `${d.id}-${d.revision.slice(0, 8)}.jsonl`)

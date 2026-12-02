@@ -4,6 +4,7 @@
 // agent's saved change (bench/results/diffs/<run_id>.diff), writes in the hidden tests from the reference commit and
 // runs the accept command. A grader or fixture fix is checked against old evidence this way, never by paying again.
 // Each grade has a grading key: the run id, the diff's hash, the grader version and the accept command.
+import { pathToFileURL } from 'node:url'
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import fs from 'node:fs'
@@ -38,7 +39,7 @@ export function regradeRow(row: any, task: Task, diffFile: string, scratch: stri
   } finally { removeTree(w) }
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   const argv = process.argv.slice(2)
   const arg = (n: string) => { const i = argv.indexOf(`--${n}`); return i >= 0 ? argv[i + 1] : undefined }
   const file = argv.find((a, i) => !a.startsWith('--') && !argv[i - 1]?.startsWith('--'))

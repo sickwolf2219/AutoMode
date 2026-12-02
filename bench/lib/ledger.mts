@@ -7,10 +7,11 @@
 // A call's cost is the CLI's own total_cost_usd for that call. Calls the plugin makes inside a session (the judges)
 // are added from the plugin's records by addRecorded(), in case the CLI total leaves them out: this may count a call
 // twice, which errs on the safe side of the cap.
+import { fileURLToPath } from 'node:url'
 import fs from 'node:fs'
 import path from 'node:path'
 
-const REPO = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..', '..')
+const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..')
 export const LEDGER = process.env.LEDGER_FILE ?? path.join(REPO, 'bench', 'results', 'ledger.jsonl')
 
 export function entries(file = LEDGER) {

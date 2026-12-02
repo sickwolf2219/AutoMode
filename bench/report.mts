@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Summarizes bench/results/*.jsonl into markdown. Every number comes from the raw rows.
 // Usage: node bench/report.mts [--manifest out.json] [--outcomes matrix.json] [--reference arm] [results.jsonl ...] > summary.md
+import { fileURLToPath } from 'node:url'
 import fs from 'node:fs'
 import path from 'node:path'
 import { ARMS } from './arms.mts'
@@ -11,7 +12,7 @@ import { outcomeJson, outcomeReport, REFERENCE_ARM, renderOutcomes } from './lib
 import { loadTasks } from './lib/task-repo.mts'
 import { bootstrapCI, discordant, holm, mcnemarExact, pairedDelta, paretoFrontier, routeSummary, routingRegret, type ArmOutcome } from './lib/stats.mts'
 
-const REPO = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..')
+const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const argv = process.argv.slice(2)
 // Each option takes one value. Every other argument is a results file.
 const valued = ['--manifest', '--outcomes', '--reference']

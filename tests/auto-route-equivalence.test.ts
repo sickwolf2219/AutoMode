@@ -3,7 +3,8 @@
 // The mock clock is fixed, so the records are exact; only the session id is replaced.
 // A change that moves a route on purpose updates the snapshot: set SNAPSHOT to null, run `claude plugin test .`,
 // and collect the printed AUTO-ROUTE-SNAPSHOT lines, one [name, records] pair per case, into the file.
-import { describe, expect, test } from 'claude-code/testing'
+import { describe, expect } from 'claude-code/testing'
+import { test } from './harness.ts'
 import { harness, judge, perModel, records, says } from './harness.ts'
 import { SNAPSHOT } from './golden/auto-route-records.ts'
 

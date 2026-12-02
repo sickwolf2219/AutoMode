@@ -1,6 +1,7 @@
 // Route learning end to end in the mocked engine: rescues and corrections teach, the next task of that kind starts on
 // Opus, and learning off changes nothing. The rules themselves are in tests/learn.test.mts.
-import { describe, expect, test } from 'claude-code/testing'
+import { describe, expect } from 'claude-code/testing'
+import { test } from './harness.ts'
 import { harness, judge, records, says } from './harness.ts'
 
 const T = (o = {}) => ({ policy: 'auto', judge: judge({ tier: 'T2', newTask: true, confidence: 0.9 }), effortJudge: says('sonnet', 'high'), ...o })

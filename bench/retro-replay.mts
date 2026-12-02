@@ -17,6 +17,7 @@
 // model's own trajectory is unknown; `--sensitivity` shows how much longer it may run before the saving is gone.
 //
 // Usage: node bench/retro-replay.mts [--days 30] [--out FILE]
+import { fileURLToPath, pathToFileURL } from 'node:url'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
@@ -132,7 +133,7 @@ const CX = { T0: 'trivial', T1: 'standard', T3: 'complex' }
 // AutoMode judge decides the model, confidence floor 0.3); otherwise optimizeAuto on the verdicts. A point that was never
 // judged keeps the running route, as a failed judge would.
 let MEASURED = null
-const measuredVerdicts = () => (MEASURED ??= (() => { try { return JSON.parse(fs.readFileSync(path.join(path.dirname(new URL(import.meta.url).pathname), 'results', 'retro-verdicts.json'), 'utf8')) } catch { return {} } })())
+const measuredVerdicts = () => (MEASURED ??= (() => { try { return JSON.parse(fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), 'results', 'retro-verdicts.json'), 'utf8')) } catch { return {} } })())
 function decideMeasured(key, running, prefix) {
   const v = measuredVerdicts()[key]
   if (!v || v.error) return { family: running.family, effort: running.effort, why: 'not judged: the running route', calls: 0 }
@@ -359,7 +360,7 @@ function summarize(sessions, judgeUsd) {
   }
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   const calls = readRecords(DATA).filter((r) => r.kind === 'model-call' && r.ok && r.usd?.value)
   const judgeUsd = calls.reduce((a, r) => a + r.usd.value, 0) / Math.max(1, calls.length)
   const out = { window: { start: new Date(START).toISOString(), end: new Date(END).toISOString() }, judgeUsdPerCall: judgeUsd, judgeCallsMeasured: calls.length, runs: {} }

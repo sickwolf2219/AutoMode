@@ -13,6 +13,7 @@
 // Numbers only. It saves no prompt text, project name or path.
 //
 // Usage: node bench/cache-opportunity.mts [--days 30] [--margin-min 8] [--cap-hours 4] [--out FILE]
+import { pathToFileURL } from 'node:url'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
@@ -65,7 +66,7 @@ export function opportunity(main, { marginMs = MARGIN_MS, capMs = CAP_MS } = {})
   return rows
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   const rows = []
   let sessions = 0, spend = 0
   for (const s of sessionsOf(ROOTS, START, END)) {

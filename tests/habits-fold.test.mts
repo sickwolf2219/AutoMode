@@ -1,4 +1,5 @@
 // scripts/habits-fold.mjs (for huge transcripts, in the person's node) must give what hooks/lib/scan.ts gives.
+import { fileURLToPath } from 'node:url'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
@@ -21,7 +22,7 @@ test('the streaming script and the library agree, and neither prints text', () =
   const dir = mkdtempSync(path.join(tmpdir(), 'habits-fold-'))
   const file = path.join(dir, 's.jsonl')
   writeFileSync(file, text)
-  const out = execFileSync('node', [new URL('../scripts/habits-fold.mjs', import.meta.url).pathname, file], { encoding: 'utf8' })
+  const out = execFileSync('node', [fileURLToPath(new URL('../scripts/habits-fold.mjs', import.meta.url)), file], { encoding: 'utf8' })
   assert.deepEqual(JSON.parse(out), JSON.parse(JSON.stringify(compactOf(foldTranscript(text)))))
   assert.ok(!out.includes('SECRET'))
   assert.equal(JSON.parse(out).interactive, true)

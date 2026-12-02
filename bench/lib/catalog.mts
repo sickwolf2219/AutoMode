@@ -1,10 +1,11 @@
 // The dated price and identity table for models outside Anthropic. Rates depend on the date, on the hour for DeepSeek,
 // and on prompt size for some models, so a cost is computed per request.
+import { fileURLToPath } from 'node:url'
 import fs from 'node:fs'
 import path from 'node:path'
 import type { NormalizedUsage } from '../providers/provider.mts'
 
-const FILE = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..', 'pricing', '2026-10-31.json')
+const FILE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'pricing', '2026-10-31.json')
 
 interface RateRow { before?: string; belowPrompt?: number; tariff?: 'peak' | 'offpeak'; input: number; cached: number; output: number }
 export interface CatalogModel { provider: string; status: 'verified' | 'unverified'; source: string; note?: string; rates: RateRow[] }

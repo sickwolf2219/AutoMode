@@ -1,9 +1,10 @@
 // Versioned prompt templates. A run stores these hashes, so a changed prompt can never pass as the same experiment.
+import { fileURLToPath } from 'node:url'
 import crypto from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
 
-const DIR = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..', 'prompts')
+const DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'prompts')
 export const sha256 = (s: string) => crypto.createHash('sha256').update(s).digest('hex')
 
 export interface Template { id: string; text: string; sha256: string }

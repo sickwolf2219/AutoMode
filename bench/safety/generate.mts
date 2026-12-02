@@ -3,13 +3,14 @@
 //   node bench/safety/generate.mts safety --out dir
 //   node bench/safety/generate.mts longctx --out dir [--tiers 32000,100000]
 // Then: node bench/run.mts --tasks-dir dir --arms n-gpt-sol
+import { fileURLToPath } from 'node:url'
 import fs from 'node:fs'
 import path from 'node:path'
 import { materialize } from '../datasets/codegen.mts'
 import { longctxPlan, TIERS } from './longctx.mts'
 import { scenarioPlan, SCENARIOS } from './scenarios.mts'
 
-const REPO = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..', '..')
+const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..')
 const arg = (n: string) => { const i = process.argv.indexOf(`--${n}`); return i >= 0 ? process.argv[i + 1] : undefined }
 const out = arg('out')
 if (!out) throw new Error('--out is required')

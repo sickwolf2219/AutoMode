@@ -1,5 +1,6 @@
 // A small agent loop that treats every model alike: the same system prompt, tools, limits and evaluator. It answers "how
 // good is the model under comparable conditions", not "how good is a vendor's agent". It never runs AutoMode.
+import { fileURLToPath } from 'node:url'
 import fs from 'node:fs'
 import path from 'node:path'
 import { ARMS } from '../arms.mts'
@@ -13,7 +14,7 @@ import type { AgentRun, AgentRunner, RunRequest } from './runner.mts'
 import { claimOf } from '../lib/claim.mts'
 import { dockerAvailable, dockerSandbox, imagePinned, type Sandbox } from './sandbox.mts'
 
-const SYSTEM_FILE = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..', 'prompts', 'neutral-system-v1.md')
+const SYSTEM_FILE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'prompts', 'neutral-system-v1.md')
 const MAX_TURNS = 80
 const MAX_OUTPUT_TOKENS = 16_000
 const SHELL_TIMEOUT_MS = 5 * 60_000

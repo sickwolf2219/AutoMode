@@ -1,5 +1,6 @@
 // An experiment says what is being measured, as data. It names arms from bench/arms.mts and holds the limits of one
 // study. specHash covers everything that can change a result, so a resume never reuses a row from another setup.
+import { fileURLToPath } from 'node:url'
 import fs from 'node:fs'
 import path from 'node:path'
 import { sha256 } from './prompt.mts'
@@ -42,7 +43,7 @@ export interface ExperimentSpec {
   decision?: string     // the decision policy file, fixed before any row (bench/lib/decide.mts)
 }
 
-const DIR = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..', 'experiments')
+const DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'experiments')
 
 export function experimentProblems(e: Partial<ExperimentSpec>, knownArms: string[]) {
   const out: string[] = []

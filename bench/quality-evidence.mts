@@ -16,6 +16,7 @@
 // defaults, and hard tasks went to Opus more often, so differences between rows mix task difficulty with
 // model capability. Outcomes a route never ran are unknown, not zero and not success. The optimizer's
 // capability bands stay assumptions; this report is used only to check them for gross contradictions.
+import { fileURLToPath, pathToFileURL } from 'node:url'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
@@ -25,7 +26,7 @@ import { isCheck } from '../hooks/lib/failures.ts'
 import { nextSignal } from '../hooks/lib/records.ts'
 import { BENCH_PROFILE } from './lib/local.mts'
 
-const here = path.dirname(new URL(import.meta.url).pathname)
+const here = path.dirname(fileURLToPath(import.meta.url))
 const args = process.argv.slice(2)
 const roots = []
 let out = path.join(here, 'results', `quality-evidence-${new Date().toISOString().slice(0, 10)}`)
@@ -105,7 +106,7 @@ export function summarize(prompts) {
   return Object.fromEntries(Object.entries(rows).sort().map(([k, c]) => [k, { ...c, failRate: rate(c.failed, c.checks), unresolvedRate: rate(c.unresolved, c.withChecks), correctionRate: rate(c.corrected, c.followed) }]))
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   const all = []
   for (const f of listTranscripts(roots)) {
     const lines = []

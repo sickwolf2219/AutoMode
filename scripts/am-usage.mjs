@@ -8,6 +8,7 @@
 //   --trace adds one row per subagent transcript: stage, role, label, model, tokens, cache, duration,
 //   and estimated cost. A usage field that no message reported is null ("unknown"), never 0.
 //   The report holds counts only: no prompt text and no file contents.
+import { fileURLToPath } from 'node:url'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
@@ -31,7 +32,7 @@ if (argv.includes('--routes')) { await import('./am-routes.mjs'); process.exit(0
 if (argv.includes('--kpi')) { await import('./am-kpi.mjs'); process.exit(0) }
 const asJson = argv.includes('--json')
 const withTrace = argv.includes('--trace')
-const PLUGIN_ROOT = process.env.CLAUDE_PLUGIN_ROOT || path.resolve(path.dirname(new URL(import.meta.url).pathname), '..')
+const PLUGIN_ROOT = process.env.CLAUDE_PLUGIN_ROOT || path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 let sourceVersion = 'unknown'
 try { sourceVersion = JSON.parse(fs.readFileSync(path.join(PLUGIN_ROOT, '.claude-plugin', 'plugin.json'), 'utf8')).version || 'unknown' } catch {}
 let sid = argv.find((a) => !a.startsWith('--'))

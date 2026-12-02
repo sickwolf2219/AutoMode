@@ -1,6 +1,7 @@
 // Adaptive routing end to end in the mocked engine: an adopted cheaper start puts eligible tasks on Haiku, and nothing risky, pinned or
 // switched off ever does. The learning itself is in tests/experiment.test.mts.
-import { describe, expect, test } from 'claude-code/testing'
+import { describe, expect } from 'claude-code/testing'
+import { test } from './harness.ts'
 import { harness, judge, records, says } from './harness.ts'
 import { projectKey } from '../hooks/v4.ts'
 

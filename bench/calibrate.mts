@@ -10,6 +10,7 @@
 // at least MIN_N samples; otherwise the file keeps the estimate and says so. The optimizer reads the
 // file from the plugin data folder (calibration.json next to decisions.jsonl), so each person's
 // calibration comes from their own sessions.
+import { pathToFileURL } from 'node:url'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
@@ -181,7 +182,7 @@ export function calibrate(sessions) {
   }
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   const sessions = listTranscripts(roots).map((f) => loadSession(f, { withText: true }))
   const result = calibrate(sessions)
   const text = JSON.stringify(result, null, 2)

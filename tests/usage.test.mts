@@ -1,4 +1,5 @@
 // Tests for scripts/am-usage.mjs --trace on fixture transcripts.
+import { fileURLToPath } from 'node:url'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
@@ -6,7 +7,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 
-const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..')
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const USAGE = path.join(ROOT, 'scripts', 'am-usage.mjs')
 
 const line = (id, model, usage, ts) => JSON.stringify({ type: 'assistant', timestamp: ts, message: { id, model, usage, content: [{ type: 'text', text: 'SECRET PROMPT TEXT' }] } })

@@ -9,6 +9,7 @@
 //            "$(command -v node)" "$PWD/bench/supervise.mts" -- --experiment <id>
 //   Linux: systemd-run --user --unit automode-bench --working-directory "$PWD" node bench/supervise.mts -- --experiment <id>
 // nohup alone is not enough: a supervisor that kills the process group kills it too (the 2-hour job cap did).
+import { fileURLToPath, pathToFileURL } from 'node:url'
 import { spawnSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
@@ -33,10 +34,10 @@ const statusFile = (args: string[]) => {
   return out.replace(/\.jsonl$/, '') + '.status.json'
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   const sep = process.argv.indexOf('--')
   const args = sep >= 0 ? process.argv.slice(sep + 1) : process.argv.slice(2)
-  const runner = process.env.SUPERVISE_RUNNER ?? path.join(path.dirname(new URL(import.meta.url).pathname), 'run.mts')
+  const runner = process.env.SUPERVISE_RUNNER ?? path.join(path.dirname(fileURLToPath(import.meta.url)), 'run.mts')
   for (let cycle = 1; cycle <= 50; cycle++) {
     const r = spawnSync(process.execPath, [runner, ...args], { stdio: 'inherit' })
     let status = null

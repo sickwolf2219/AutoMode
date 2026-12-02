@@ -2,12 +2,13 @@
 // v6-baseline.mts [results.jsonl ...]: the v6 starting point, read from committed rows. No model call.
 // For each run it prints the auto arm split by route against Sonnet high on the same tasks, and every auto row's
 // state: valid, cut off, unknown, contaminated or invalid. With no file, it reads the v2, v4 and v5 proof runs.
+import { fileURLToPath, pathToFileURL } from 'node:url'
 import fs from 'node:fs'
 import path from 'node:path'
 import { rowClass, rowUsd, valid } from './lib/decide.mts'
 import { readRows } from './lib/plan.mts'
 
-const REPO = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..')
+const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const RUNS = ['automode-proof-v2', 'automode-proof-v4', 'automode-proof-v5'].map((id) => path.join(REPO, 'bench', 'results', `${id}.jsonl`))
 
 // Rows a run's own record marks as contaminated: bench/experiments/automode-proof-v5.json names them. A row that sets
@@ -63,7 +64,7 @@ export function baseline(rows: any[], experiment: string): Baseline {
 
 const usd = (x: number) => `$${x.toFixed(2)}`
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   const files = process.argv.slice(2).length ? process.argv.slice(2) : RUNS.filter((f) => fs.existsSync(f))
   for (const f of files) {
     const id = path.basename(f, '.jsonl')

@@ -8,6 +8,7 @@
 // Nothing here is billed cost: Anthropic Console billing is not readable from this machine.
 //
 // Usage: node bench/spend-audit.mts [--days 30] [--end ISO] [--roots a,b] [--out FILE] [--json]
+import { pathToFileURL } from 'node:url'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
@@ -250,7 +251,7 @@ export function audit(roots = ROOTS, start = START, end = END) {
   }
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   const out = audit()
   const file = opt('--out')
   if (file) fs.writeFileSync(file, JSON.stringify(out, null, 2))

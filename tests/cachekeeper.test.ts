@@ -1,6 +1,7 @@
 // Cache keeper in the mocked engine: the cold-send guard asks before a big cold rewrite, and keep warm pings without
 // becoming a task. The decisions themselves are in tests/cachekeeper.test.mts.
-import { describe, expect, test } from 'claude-code/testing'
+import { describe, expect } from 'claude-code/testing'
+import { test } from './harness.ts'
 import { harness, judge, records, says } from './harness.ts'
 
 const T = (o = {}) => ({ policy: 'auto', judge: judge({ tier: 'T1', newTask: true, confidence: 0.9 }), effortJudge: says('sonnet', 'medium'), fork: 'ok', ...o })

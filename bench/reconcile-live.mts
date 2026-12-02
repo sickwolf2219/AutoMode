@@ -6,6 +6,7 @@
 // router ledger (request records plus model calls). A compaction the engine runs on the chat model writes
 // no assistant line and passes no turn.step: its cost is attributed only in a window that holds a
 // compact_boundary, from the cost-state delta of that call, and named as such.
+import { fileURLToPath } from 'node:url'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
@@ -54,4 +55,4 @@ for (const id of ids) {
   rows.push({ session: id.slice(0, 8), cli: +cli.toFixed(4), transcripts: +tx.toFixed(4), routerCalls: +calls.toFixed(4), compaction: +compaction.toFixed(4), ledger: +ledger.toFixed(4), gapTranscripts: +(100 * gapTx).toFixed(2), gapLedger: +(100 * gapLedger).toFixed(2), requests: { transcripts: all.length, ledger: mine.filter((r) => r.kind === 'request').length }, pass: Math.abs(gapTx) <= TOL })
 }
 console.log(JSON.stringify({ tolerance: TOL, sessions: rows.length, passTranscripts: rows.filter((r) => r.pass).length, rows }, null, 2))
-fs.writeFileSync(path.join(path.dirname(new URL(import.meta.url).pathname), 'results', `reconcile-live-${new Date().toISOString().slice(0, 10)}.json`), JSON.stringify(rows, null, 2) + '\n')
+fs.writeFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), 'results', `reconcile-live-${new Date().toISOString().slice(0, 10)}.json`), JSON.stringify(rows, null, 2) + '\n')

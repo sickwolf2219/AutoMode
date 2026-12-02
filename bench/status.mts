@@ -2,6 +2,7 @@
 // status.mts --experiment <id> [--json]
 // One machine-readable view of an experiment: its slots, what is reused or new, the money spent and the money that
 // bought no result, the quota state, missing evidence, the gate and the decision. No model call.
+import { fileURLToPath, pathToFileURL } from 'node:url'
 import fs from 'node:fs'
 import path from 'node:path'
 import { ARMS } from './arms.mts'
@@ -13,7 +14,7 @@ import { classify, hashOf, readRows, slotsFor } from './lib/plan.mts'
 import { loadTasks } from './lib/task-repo.mts'
 import { findSession } from './transcript-fixture.mts'
 
-const REPO = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..')
+const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 
 export function status(id: string, out = path.join(REPO, 'bench', 'results', `${id}.jsonl`)) {
   const e = loadExperiment(id, Object.keys(ARMS))
@@ -42,7 +43,7 @@ export function status(id: string, out = path.join(REPO, 'bench', 'results', `${
   }
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   const i = process.argv.indexOf('--experiment')
   if (i < 0) { console.error('usage: status.mts --experiment <id> [--json]'); process.exit(1) }
   const s = status(process.argv[i + 1])

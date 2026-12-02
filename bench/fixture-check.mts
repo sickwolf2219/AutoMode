@@ -6,6 +6,7 @@
 //    fail. A task where no single hunk is killed is weak: its tests may not pin the change.
 // 3. A coverage proxy: the share of changed code files with at least one killed hunk.
 // It prints one JSON line per task, with no test output. It exits nonzero when any task fails the fixture gate.
+import { pathToFileURL } from 'node:url'
 import { execFileSync, spawnSync } from 'node:child_process'
 import fs from 'node:fs'
 import os from 'node:os'
@@ -68,7 +69,7 @@ function mutate(task: Task) {
   }
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   const tasks = loadTasks().filter((t) => wanted.includes(t.id))
   if (!tasks.length) { console.log('Name at least one task id from bench/tasks.'); process.exit(2) }
   log(`Limits: at most ${maxHunks} hunks per task, ${runTimeoutS}s per accept run. A timeout is no verdict.`)

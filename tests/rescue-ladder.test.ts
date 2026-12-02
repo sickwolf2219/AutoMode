@@ -1,7 +1,8 @@
 // The rescue ladder end to end in the mocked engine (policy auto): its records, the settings that change its order, and
 // what each consult came to. Every setting at its code default keeps the ladder as it was (config.json ships the rescue values), and tests/overrides.test.ts
 // still pins that order.
-import { describe, expect, test } from 'claude-code/testing'
+import { describe, expect } from 'claude-code/testing'
+import { test } from './harness.ts'
 import { harness, judge, perModel, records } from './harness.ts'
 
 const sonnetAt = (effort: string, config: Record<string, unknown> = {}) => ({ policy: 'auto', config, judge: judge({ tier: 'T2', complexity: 'standard' }), effortJudge: perModel({ sonnet: ['sonnet', effort], opus: ['opus', 'high'] }) })
